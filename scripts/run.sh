@@ -15,5 +15,7 @@ cd /home/user
 
 rm -f scoring/scores_train.json scoring/scores_test.json
 
+bash scripts/reproduce.sh
 bash scripts/evaluate_train.sh
 bash scripts/evaluate_test.sh
+python validate.py --compare

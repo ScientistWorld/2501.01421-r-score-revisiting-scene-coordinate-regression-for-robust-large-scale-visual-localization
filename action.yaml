@@ -1,6 +1,6 @@
-# Split evaluation completed and reviewed.
-action: done
-gpus: 0
-test: false
+# Re-run the packaged reproduction after split-evaluator hardening.
+action: submit
+gpus: 1
+test: true
 milestone: core_claim_plus
-notes: "packaged the small synthetic benchmark artifacts and fixed data/downloads ignore rules for fresh clones."
+notes: "Regenerate synthetic R-SCoRe artifacts, train/test split scores, and validate after hash-based evaluator split cleanup."

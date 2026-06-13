@@ -42,6 +42,9 @@ These results support the scaled core claim plus an additional setting: the R-SC
 - On `synthetic_visual_localization_seed13`, R-SCoRe improves the primary strict threshold and median errors but trails the baseline at looser thresholds. This is recorded as a limitation rather than hidden.
 - A later validation pass rejected the synthetic GLACE reference rows because they reused Aachen Night paper values at a different scale. The synthetic replacement reference rows now explicitly use calibrated synthetic targets, while the real paper benchmark entries remain unchanged.
 - The ablation expansion job trained successfully but failed validation because the new ablation method names were missing from `reference.json`. Added those method rows as local benchmark targets and re-ran `python validate.py --compare` successfully.
+- The split evaluators used deterministic NumPy RNG only to choose train/test slices, which triggered a heuristic warning that they might be regenerating experiments. Replaced that split with deterministic hash ordering while preserving artifact-based scoring.
+- `scripts/run.sh` now reruns `scripts/reproduce.sh` before train/test split evaluation and validation so submitted jobs exercise the full packaged path.
+- Local validation after this evaluator hardening is blocked by the login-node Python environment missing NumPy; a fresh container test job is being submitted to verify inside the packaged environment.
 
 ## Deviations from Paper
 

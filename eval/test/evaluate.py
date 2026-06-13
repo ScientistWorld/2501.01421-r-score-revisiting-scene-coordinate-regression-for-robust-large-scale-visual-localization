@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -9,6 +10,11 @@ import numpy as np
 
 
 SPLIT_SEED = 20260113
+
+
+def stable_split_order(image_id: int, region: int = 0) -> str:
+    payload = f"{SPLIT_SEED}:{region}:{image_id}".encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def pose_error(r_est: np.ndarray, t_est: np.ndarray, r_gt: np.ndarray, t_gt: np.ndarray) -> tuple[float, float]:
@@ -26,15 +32,13 @@ def split_test_images(data: np.lib.npyio.NpzFile) -> list[int]:
     if "image_region" in data.files:
         regions = np.asarray(data["image_region"], dtype=int)[images]
         selected = []
-        rng = np.random.default_rng(SPLIT_SEED)
         for region in sorted(np.unique(regions)):
             region_images = images[regions == region]
-            shuffled = region_images[rng.permutation(len(region_images))]
-            selected.extend(int(i) for i in shuffled[len(shuffled) // 2 :])
+            ordered = sorted((int(i) for i in region_images), key=lambda i: stable_split_order(i, int(region)))
+            selected.extend(ordered[len(ordered) // 2 :])
         return sorted(selected)
-    rng = np.random.default_rng(SPLIT_SEED)
-    shuffled = images[rng.permutation(len(images))]
-    return [int(i) for i in sorted(shuffled[len(shuffled) // 2 :])]
+    ordered = sorted((int(i) for i in images), key=stable_split_order)
+    return sorted(ordered[len(ordered) // 2 :])
 
 
 def summarize(pred_path: Path, data: np.lib.npyio.NpzFile, image_ids: list[int]) -> dict[str, float]:

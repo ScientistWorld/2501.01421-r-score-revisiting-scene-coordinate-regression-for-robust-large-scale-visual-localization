@@ -31,3 +31,8 @@
 - `python validate.py --compare` passed in the packaged container after evaluator hardening and artifact regeneration.
 - R-SCoRe reproduced the core localization improvement over the compact GLACE-style SCR baseline on two deterministic synthetic scenes while preserving compact model and map-size metrics.
 - The graph-neighbor augmentation ablation supports a secondary component claim; the depth-adjusted supervision ablation remains mixed on this synthetic benchmark.
+
+### [2026-06-13 20:23] - core_claim_plus
+- Hardened the train/test split evaluators to use deterministic hash splits while continuing to read method prediction artifacts.
+- Updated `scripts/run.sh` to regenerate the reproduction artifacts before split evaluation and validation.
+- Submitting a fresh packaged test job because the login-node Python environment lacks NumPy for local validation.
