@@ -11,5 +11,5 @@ Tests whether a compact learned localizer estimates held-out query poses in an a
 
 Tests whether localization gains are achieved with a compact neural scene representation rather than a large stored map.
 
-- **Metric**: `param_count_M` (lower is better)
+- **Metrics**: `param_count_M` and `map_size_mb` (lower is better)
 - **Run**: `bash scripts/evaluate.sh checkpoints/rscore_synthetic`

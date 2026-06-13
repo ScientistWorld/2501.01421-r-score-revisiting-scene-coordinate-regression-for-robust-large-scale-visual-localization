@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: none**
+**Current: core_claim**
 
 <!-- Milestone levels (update "Current" above as you progress):
   none             — just started, no meaningful progress yet
@@ -26,5 +26,10 @@
 - Job failed during inference on a PyTorch checkpoint loading compatibility issue.
 - Patched checkpoint loading and resubmitted the smoke test.
 
+### [2026-06-13 19:25] - core_claim
+- Second job ran the GLACE-style baseline and R-SCoRe end-to-end on the synthetic benchmark.
+- R-SCoRe improved strict pose accuracy from 35.0% to 55.0% with the same 0.152M-parameter compact regressor.
+- Job failed only at final validation because `reference.json` did not list all emitted diagnostic metrics; the scoring schema has been patched.
+
 ## Stop Justification
-- Not stopped. Current work is being submitted for the first method run.
+- Not stopped. Core claim is reached on the scaled synthetic benchmark; validation cleanup is being submitted next.

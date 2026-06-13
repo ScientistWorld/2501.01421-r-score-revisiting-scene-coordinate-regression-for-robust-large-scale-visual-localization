@@ -10,17 +10,25 @@
 
 ## Results
 
-No reproduced scores are available yet. The next submitted job runs `scripts/reproduce.sh`, producing method and baseline predictions and then `scoring/scores.json`.
+The second smoke job trained and evaluated both systems on the synthetic benchmark:
+
+- GLACE-style baseline: 35.0% at `(0.25m, 2deg)`, 50.0% at `(0.5m, 5deg)`, median translation error 0.449m, median rotation error 7.88deg.
+- R-SCoRe: 55.0% at `(0.25m, 2deg)`, 60.0% at `(0.5m, 5deg)`, median translation error 0.153m, median rotation error 1.12deg.
+- Both models use the same compact 0.152M-parameter regressor and about 0.63MB checkpoints.
+
+These results support the core scaled claim: the R-SCoRe computation improves localization over a compact SCR baseline without increasing model size.
 
 ## Remaining
 
 - Run the containerized job to generate the dataset, train the GLACE-style baseline, train R-SCoRe, evaluate both, and compare against `scoring/reference.json`.
 - If the baseline is too strong or the method does not improve localization, adjust only scale/data difficulty or training hyperparameters while preserving the paper's algorithm.
+- Re-run validation after adding the diagnostic metrics emitted by the evaluator to `reference.json`.
 
 ## Issues
 
 - The login-node Python environment does not include NumPy, so data generation and smoke execution are deferred to the container job where `environment/setup.sh` installs dependencies.
 - First container job generated the synthetic dataset and installed dependencies, then failed at inference because PyTorch 2.6+ changed `torch.load` to default to `weights_only=True`. The checkpoint is created locally by the same script, so loading with `weights_only=False` is appropriate and has been patched.
+- Second container job completed training/evaluation but failed final validation because the evaluator emitted useful diagnostic metrics not declared in `reference.json`. The schema has been updated to include them.
 
 ## Deviations from Paper
 

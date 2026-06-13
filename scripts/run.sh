@@ -13,9 +13,5 @@ set -euo pipefail
 
 cd /home/user
 
-export RSCORE_STEPS="${RSCORE_STEPS:-2200}"
-export RSCORE_BATCH_SIZE="${RSCORE_BATCH_SIZE:-4096}"
-export RSCORE_WIDTH="${RSCORE_WIDTH:-192}"
-
-bash scripts/reproduce.sh
+bash scripts/evaluate.sh checkpoints/rscore_synthetic
 python validate.py --compare

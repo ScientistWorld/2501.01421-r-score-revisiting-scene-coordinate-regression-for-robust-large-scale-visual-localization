@@ -28,7 +28,7 @@
 #   notes: "Reproduced the core claim. Environment packaged."
 
 action: submit
-gpus: 1
+gpus: 0
 test: true
-milestone: none
-notes: "Retry smoke test after fixing PyTorch checkpoint loading: train/evaluate GLACE-style baseline and R-SCoRe, then run validation."
+milestone: core_claim
+notes: "Validation-only CPU job after schema fix; re-evaluate existing R-SCoRe/GLACE outputs and run validate.py --compare."
