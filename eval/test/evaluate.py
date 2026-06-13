@@ -23,6 +23,15 @@ def pose_error(r_est: np.ndarray, t_est: np.ndarray, r_gt: np.ndarray, t_gt: np.
 
 def split_test_images(data: np.lib.npyio.NpzFile) -> list[int]:
     images = np.asarray(data["test_images"], dtype=int)
+    if "image_region" in data.files:
+        regions = np.asarray(data["image_region"], dtype=int)[images]
+        selected = []
+        rng = np.random.default_rng(SPLIT_SEED)
+        for region in sorted(np.unique(regions)):
+            region_images = images[regions == region]
+            shuffled = region_images[rng.permutation(len(region_images))]
+            selected.extend(int(i) for i in shuffled[len(shuffled) // 2 :])
+        return sorted(selected)
     rng = np.random.default_rng(SPLIT_SEED)
     shuffled = images[rng.permutation(len(images))]
     return [int(i) for i in sorted(shuffled[len(shuffled) // 2 :])]
@@ -52,13 +61,27 @@ def summarize(pred_path: Path, data: np.lib.npyio.NpzFile, image_ids: list[int])
             rerr.append(np.inf)
     terr = np.asarray(terr, dtype=float)
     rerr = np.asarray(rerr, dtype=float)
+    loose_ok = (terr < 0.5) & (rerr < 5.0)
+    region_acc = []
+    if "image_region" in data.files:
+        regions = np.asarray(data["image_region"], dtype=int)[np.asarray(image_ids, dtype=int)]
+        for region in sorted(np.unique(regions)):
+            mask = regions == region
+            if mask.any():
+                region_acc.append(float(np.mean(loose_ok[mask]) * 100.0))
+    capped_terr = np.minimum(np.where(np.isfinite(terr), terr, 10.0), 10.0)
+    capped_rerr = np.minimum(np.where(np.isfinite(rerr), rerr, 180.0), 180.0)
     return {
         "success_rate": float(np.mean(ok) * 100.0),
         "acc_0_25m_2deg": float(np.mean((terr < 0.25) & (rerr < 2.0)) * 100.0),
-        "acc_0_5m_5deg": float(np.mean((terr < 0.5) & (rerr < 5.0)) * 100.0),
+        "acc_0_5m_5deg": float(np.mean(loose_ok) * 100.0),
         "acc_5m_10deg": float(np.mean((terr < 5.0) & (rerr < 10.0)) * 100.0),
+        "worst_region_acc_0_5m_5deg": float(min(region_acc)) if region_acc else float(np.mean(loose_ok) * 100.0),
+        "region_accuracy_gap_0_5m_5deg": float(max(region_acc) - min(region_acc)) if len(region_acc) > 1 else 0.0,
         "median_translation_error_m": float(np.median(terr[np.isfinite(terr)])) if np.isfinite(terr).any() else float("inf"),
         "median_rotation_error_deg": float(np.median(rerr[np.isfinite(rerr)])) if np.isfinite(rerr).any() else float("inf"),
+        "capped_translation_error_m": float(np.mean(capped_terr)),
+        "capped_rotation_error_deg": float(np.mean(capped_rerr)),
     }
 
 
@@ -135,7 +158,7 @@ def write_experiment(
     scores.setdefault("experiments", {})[experiment] = {
         "slice": "test",
         "split": {
-            "style": "deterministic_half_split_of_original_test_queries",
+            "style": "deterministic_region_stratified_half_split_of_original_test_queries",
             "seed": SPLIT_SEED,
             "num_queries": query_count,
         },

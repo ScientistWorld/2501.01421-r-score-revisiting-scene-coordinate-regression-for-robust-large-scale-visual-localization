@@ -7,31 +7,38 @@
       "metrics": {
         "day_acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Day-query localization accuracy at the strict 0.25m and 2 degree threshold."
         },
         "day_acc_0_5m_5deg": {
           "higher_is_better": true,
-          "coefficient": 0.25
+          "coefficient": 0.25,
+          "description": "Day-query localization accuracy at the medium 0.5m and 5 degree threshold."
         },
         "day_acc_5m_10deg": {
           "higher_is_better": true,
-          "coefficient": 0.1
+          "coefficient": 0.1,
+          "description": "Day-query localization accuracy at the loose 5m and 10 degree threshold."
         },
         "night_acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Night-query localization accuracy at the paper's strict headline threshold."
         },
         "night_acc_0_5m_5deg": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Night-query localization accuracy at the medium threshold."
         },
         "night_acc_5m_10deg": {
           "higher_is_better": true,
-          "coefficient": 0.25
+          "coefficient": 0.25,
+          "description": "Night-query localization accuracy at the loose threshold."
         },
         "map_size_mb": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Stored map size in megabytes, included as a compactness constraint."
         }
       },
       "results": {
@@ -74,19 +81,23 @@
       "metrics": {
         "floor1_acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Floor 1 localization accuracy at the strict 0.25m and 2 degree threshold."
         },
         "floor4_acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Floor 4 localization accuracy at the strict 0.25m and 2 degree threshold."
         },
         "b1_acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Basement 1 localization accuracy at the strict threshold, the hardest Hyundai split."
         },
         "map_size_mb": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Stored map size in megabytes, included as a compactness constraint."
         }
       },
       "results": {
@@ -113,15 +124,18 @@
       "metrics": {
         "acc_0_1m_1deg": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Very strict pose accuracy, used to detect fine-grained localization gains."
         },
         "acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Strict pose accuracy at the paper's primary validation threshold."
         },
         "acc_1m_5deg": {
           "higher_is_better": true,
-          "coefficient": 0.25
+          "coefficient": 0.25,
+          "description": "Loose pose accuracy, used to show whether methods still recover coarse pose."
         }
       },
       "results": {
@@ -158,11 +172,13 @@
       "metrics": {
         "floor1_acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Floor 1 strict localization accuracy for the supervision ablation."
         },
         "floor4_acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 0.7
+          "coefficient": 0.7,
+          "description": "Floor 4 strict localization accuracy for cross-floor robustness."
         }
       },
       "results": {
@@ -190,35 +206,63 @@
       "metrics": {
         "success_rate": {
           "higher_is_better": true,
-          "coefficient": 0.2
+          "coefficient": 0.2,
+          "description": "Fraction of query images for which the method emits a valid pose."
         },
         "acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Strict pose accuracy, the main scaled localization benefit metric."
         },
         "acc_0_5m_5deg": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Medium-threshold pose accuracy, used to separate near misses from failures."
         },
         "acc_5m_10deg": {
           "higher_is_better": true,
-          "coefficient": 0.25
+          "coefficient": 0.25,
+          "description": "Loose pose accuracy, used to detect coarse localization recovery."
+        },
+        "worst_region_acc_0_5m_5deg": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Worst aliased-region medium-threshold accuracy, discouraging one-region shortcuts."
+        },
+        "region_accuracy_gap_0_5m_5deg": {
+          "higher_is_better": false,
+          "coefficient": -0.15,
+          "description": "Absolute gap between aliased-region medium-threshold accuracies."
         },
         "median_translation_error_m": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Median translation error in meters among valid pose predictions."
         },
         "median_rotation_error_deg": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Median rotation error in degrees among valid pose predictions."
+        },
+        "capped_translation_error_m": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Mean translation error with failures capped at 10m, penalizing selective abstention."
+        },
+        "capped_rotation_error_deg": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Mean rotation error with failures capped at 180 degrees, penalizing selective abstention."
         },
         "param_count_M": {
           "higher_is_better": false,
-          "coefficient": -0.1
+          "coefficient": -0.1,
+          "description": "Trainable parameter count in millions, included as a model-compactness constraint."
         },
         "map_size_mb": {
           "higher_is_better": false,
-          "coefficient": -0.1
+          "coefficient": -0.1,
+          "description": "Checkpoint/map artifact size in megabytes, included as a storage constraint."
         }
       },
       "results": {
@@ -247,35 +291,63 @@
       "metrics": {
         "success_rate": {
           "higher_is_better": true,
-          "coefficient": 0.2
+          "coefficient": 0.2,
+          "description": "Fraction of query images for which the method emits a valid pose."
         },
         "acc_0_25m_2deg": {
           "higher_is_better": true,
-          "coefficient": 1.0
+          "coefficient": 1.0,
+          "description": "Strict pose accuracy, the main scaled localization benefit metric."
         },
         "acc_0_5m_5deg": {
           "higher_is_better": true,
-          "coefficient": 0.5
+          "coefficient": 0.5,
+          "description": "Medium-threshold pose accuracy, used to separate near misses from failures."
         },
         "acc_5m_10deg": {
           "higher_is_better": true,
-          "coefficient": 0.25
+          "coefficient": 0.25,
+          "description": "Loose pose accuracy, used to detect coarse localization recovery."
+        },
+        "worst_region_acc_0_5m_5deg": {
+          "higher_is_better": true,
+          "coefficient": 0.35,
+          "description": "Worst aliased-region medium-threshold accuracy, discouraging one-region shortcuts."
+        },
+        "region_accuracy_gap_0_5m_5deg": {
+          "higher_is_better": false,
+          "coefficient": -0.15,
+          "description": "Absolute gap between aliased-region medium-threshold accuracies."
         },
         "median_translation_error_m": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Median translation error in meters among valid pose predictions."
         },
         "median_rotation_error_deg": {
           "higher_is_better": false,
-          "coefficient": -0.2
+          "coefficient": -0.2,
+          "description": "Median rotation error in degrees among valid pose predictions."
+        },
+        "capped_translation_error_m": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Mean translation error with failures capped at 10m, penalizing selective abstention."
+        },
+        "capped_rotation_error_deg": {
+          "higher_is_better": false,
+          "coefficient": -0.2,
+          "description": "Mean rotation error with failures capped at 180 degrees, penalizing selective abstention."
         },
         "param_count_M": {
           "higher_is_better": false,
-          "coefficient": -0.1
+          "coefficient": -0.1,
+          "description": "Trainable parameter count in millions, included as a model-compactness constraint."
         },
         "map_size_mb": {
           "higher_is_better": false,
-          "coefficient": -0.1
+          "coefficient": -0.1,
+          "description": "Checkpoint/map artifact size in megabytes, included as a storage constraint."
         }
       },
       "results": {
