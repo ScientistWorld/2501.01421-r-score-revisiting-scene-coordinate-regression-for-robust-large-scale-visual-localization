@@ -28,5 +28,9 @@
 - Completed the synthetic ablation run. Covisibility-neighbor augmentation was important on the synthetic scene, but depth-adjusted supervision was not beneficial in this scaled setting.
 - Fixed validation by adding the ablation method rows to the synthetic benchmark schema.
 
+### [2026-06-13 20:47] - core_claim_plus
+- Ran the CPU validation job successfully. `python validate.py --compare` passed inside the container and confirmed the scoring schema, artifact-based evaluation, import separation, and no committed `shared/` paths.
+- Final milestone remains `core_claim_plus`: the core R-SCoRe claim is reproduced on two synthetic settings, with one useful ablation, but the scaled setup does not reproduce the paper's depth-adjusted supervision benefit.
+
 ## Stop Justification
-- Not stopped. The next submitted job expands the reproduction toward secondary claims.
+- Stopped at `core_claim_plus` after a successful container validation job. The environment is packaged and reusable, the core claim is supported on two deterministic synthetic localization settings, and the remaining paper-scale Aachen/Hyundai benchmarks require datasets/model components not available in this workspace.
