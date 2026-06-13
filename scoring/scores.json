@@ -1,0 +1,28 @@
+{
+  "experiments": {
+    "synthetic_visual_localization": {
+      "results": {
+        "glace": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 35.0,
+          "acc_0_5m_5deg": 50.0,
+          "acc_5m_10deg": 50.0,
+          "median_translation_error_m": 0.448936696360222,
+          "median_rotation_error_deg": 7.880603674497614,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.625041
+        },
+        "rscore": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 55.00000000000001,
+          "acc_0_5m_5deg": 60.0,
+          "acc_5m_10deg": 60.0,
+          "median_translation_error_m": 0.15254911787238284,
+          "median_rotation_error_deg": 1.1247812341267656,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.624933
+        }
+      }
+    }
+  }
+}
