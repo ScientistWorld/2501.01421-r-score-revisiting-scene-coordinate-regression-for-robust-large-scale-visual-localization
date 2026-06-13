@@ -23,6 +23,30 @@
           "map_size_mb": 0.624933
         }
       }
+    },
+    "synthetic_visual_localization_seed13": {
+      "results": {
+        "glace": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 10.0,
+          "acc_0_5m_5deg": 65.0,
+          "acc_5m_10deg": 90.0,
+          "median_translation_error_m": 0.3600532887149822,
+          "median_rotation_error_deg": 4.399233650101739,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.623505
+        },
+        "rscore": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 45.0,
+          "acc_0_5m_5deg": 60.0,
+          "acc_5m_10deg": 60.0,
+          "median_translation_error_m": 0.24135762557634052,
+          "median_rotation_error_deg": 2.0800235529007045,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.623525
+        }
+      }
     }
   }
 }
