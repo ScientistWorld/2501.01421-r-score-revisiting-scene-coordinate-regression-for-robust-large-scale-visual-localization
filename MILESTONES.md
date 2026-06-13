@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -25,3 +25,9 @@
 - Continuation audit found the implementation is a scaled but recognizable R-SCoRe reproduction: covisibility-derived global codes, graph augmentation, coarse/refinement SCR, depth-adjusted coarse reprojection loss, and multi-hypothesis PnP are present.
 - Evaluation is independent of `method/`, reads prediction artifacts, and now computes pose errors itself.
 - Submitting a fresh container job to regenerate all scaled scores after the evaluator hardening before restoring `core_claim_plus`.
+
+### [2026-06-13 20:22] - core_claim_plus
+- Fresh GPU test job `fcf99920-0dd` regenerated the full scaled reproduction and exited successfully.
+- `python validate.py --compare` passed in the packaged container after evaluator hardening and artifact regeneration.
+- R-SCoRe reproduced the core localization improvement over the compact GLACE-style SCR baseline on two deterministic synthetic scenes while preserving compact model and map-size metrics.
+- The graph-neighbor augmentation ablation supports a secondary component claim; the depth-adjusted supervision ablation remains mixed on this synthetic benchmark.
