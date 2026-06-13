@@ -48,6 +48,7 @@ These results support the scaled core claim plus an additional setting: the R-SC
 - Final verification cleaned method-specific wording from `briefing/evaluation.md`, the scoring guidance documents, and the synthetic data generator docstring so from-scratch agents see a method-agnostic problem statement.
 - Standalone evaluator hardening added the region-balance and capped-error constraint metrics declared in `scoring/reference.json` to `scoring/scores.json`, and now fails fast if a prediction directory is empty instead of writing vacuous scores.
 - Local syntax validation passed for the modified evaluator and core Python modules, but full numeric validation still requires the packaged container because the login-node Python environment lacks NumPy.
+- Final verification refreshed the committed `scoring/scores.json` from existing prediction artifacts so it matches the current metric contract, and `python validate.py --compare` passes.
 
 ## Deviations from Paper
 

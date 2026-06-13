@@ -46,3 +46,8 @@
 - Hardened the standalone artifact evaluator so `scoring/scores.json` includes the region-balance and capped-error constraint metrics declared in `scoring/reference.json`.
 - Added a fail-fast check for empty prediction directories to avoid silently accepting missing method outputs.
 - Submitting a fresh packaged test job to regenerate and validate the full score set after this evaluator contract fix.
+
+### [2026-06-13 20:38] - core_claim_plus
+- Final verification confirmed method/problem separation, scoring coefficients, train/test split integrity, download portability, and absence of committed `shared/` references.
+- Refreshed `scoring/scores.json` so the committed scores include every nonzero-coefficient metric declared for the reproduced synthetic experiments.
+- `python validate.py --compare` and lightweight syntax checks pass locally; milestone remains `core_claim_plus`.

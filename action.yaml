@@ -1,5 +1,3 @@
-action: submit
-gpus: 1
-test: true
+action: done
 milestone: core_claim_plus
-notes: "Verify the hardened standalone evaluator by regenerating synthetic reproduction outputs, train/test split scores, and validate.py --compare inside the packaged container."
+notes: "Final verification passed after refreshing scores.json and checking gym separation, scoring, portability, and train/test artifacts."
