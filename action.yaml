@@ -3,4 +3,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "deterministic region-stratified half split; 48 train metrics, 48 test metrics; primary train/test gaps are 0-20 percentage points, method sets match; success_rate saturated at 100% and is zero-weighted while capped error metrics penalize failures."
+notes: "packaged the small synthetic benchmark artifacts and fixed data/downloads ignore rules for fresh clones."
