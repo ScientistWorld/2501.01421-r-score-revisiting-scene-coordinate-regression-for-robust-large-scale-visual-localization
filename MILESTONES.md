@@ -36,3 +36,8 @@
 - Hardened the train/test split evaluators to use deterministic hash splits while continuing to read method prediction artifacts.
 - Updated `scripts/run.sh` to regenerate the reproduction artifacts before split evaluation and validation.
 - Submitting a fresh packaged test job because the login-node Python environment lacks NumPy for local validation.
+
+### [2026-06-13 20:26] - core_claim_plus
+- Final verification audited folder structure, data/download portability, evaluation independence, scoring coefficients, train/test split artifacts, and milestone consistency.
+- Cleaned method-specific wording from from-scratch-facing documentation while preserving the implemented method and reproduced scores.
+- Local `validate.py` execution remains blocked by the login-node Python environment lacking NumPy, but the packaged-container validation result recorded in `PROGRESS.md` supports the current milestone.

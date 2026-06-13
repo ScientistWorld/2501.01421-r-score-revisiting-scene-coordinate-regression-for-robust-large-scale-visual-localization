@@ -198,7 +198,7 @@ def infer(args: argparse.Namespace, ckpt: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data", default="data/synthetic_rscore_scene.npz")
+    parser.add_argument("--data", default="data/synthetic_localization_scene.npz")
     parser.add_argument("--output-dir", default="checkpoints/rscore_synthetic")
     parser.add_argument("--variant", choices=["rscore", "glace", "rscore_no_aug", "rscore_no_adjust"], default="rscore")
     parser.add_argument("--steps", type=int, default=2500)

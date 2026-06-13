@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Create a small deterministic visual-localization dataset for R-SCoRe.
+"""Create a small deterministic visual-localization dataset.
 
-The dataset is synthetic but keeps the problem structure used by SCR methods:
-known training poses, 2D keypoint observations, ambiguous local descriptors,
-covisibility between training images, retrieval features, and held-out query
-poses. Two visually aliased regions contain similar local descriptors but
-different world coordinates, so global disambiguation matters.
+The dataset is synthetic but keeps the benchmark structure used by compact
+learned localizers: known training poses, 2D keypoint observations, ambiguous
+local descriptors, training-image relationships, retrieval features, and
+held-out query poses. Two visually aliased regions contain similar local
+descriptors but different world coordinates, so scene-level disambiguation
+matters.
 """
 
 from __future__ import annotations
@@ -137,7 +138,7 @@ def build_scene(seed: int, train_per_region: int, test_per_region: int, points_p
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default="data/synthetic_rscore_scene.npz")
+    parser.add_argument("--output", default="data/synthetic_localization_scene.npz")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--train-per-region", type=int, default=28)
     parser.add_argument("--test-per-region", type=int, default=10)

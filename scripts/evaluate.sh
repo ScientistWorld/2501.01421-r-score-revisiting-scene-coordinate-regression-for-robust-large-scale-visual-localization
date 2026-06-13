@@ -27,7 +27,7 @@ cd /home/user
 mkdir -p scoring
 
 PRED_DIR="${1:-${OUTPUT_DIR:-checkpoints/rscore_synthetic}}"
-DATA_PATH="${DATA_PATH:-data/synthetic_rscore_scene.npz}"
+DATA_PATH="${DATA_PATH:-data/synthetic_localization_scene.npz}"
 EXPERIMENT="${EVAL_EXPERIMENT:-synthetic_visual_localization}"
 python eval/evaluate_outputs.py \
   --data "$DATA_PATH" \

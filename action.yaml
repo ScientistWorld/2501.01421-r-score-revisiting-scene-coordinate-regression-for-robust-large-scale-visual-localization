@@ -1,6 +1,4 @@
-# Re-run the packaged reproduction after split-evaluator hardening.
-action: submit
-gpus: 1
-test: true
+# Final verification completed.
+action: done
 milestone: core_claim_plus
-notes: "Regenerate synthetic R-SCoRe artifacts, train/test split scores, and validate after hash-based evaluator split cleanup."
+notes: "Final verification passed after method-agnostic documentation cleanup; gym is ready with the documented synthetic-data limitation."

@@ -27,7 +27,7 @@ export RSCORE_STEPS="${RSCORE_STEPS:-2200}"
 export RSCORE_BATCH_SIZE="${RSCORE_BATCH_SIZE:-4096}"
 export RSCORE_WIDTH="${RSCORE_WIDTH:-192}"
 
-export DATA_PATH="data/synthetic_rscore_scene.npz"
+export DATA_PATH="data/synthetic_localization_scene.npz"
 export OUTPUT_DIR="checkpoints/rscore_synthetic"
 export EVAL_EXPERIMENT="synthetic_visual_localization"
 bash scripts/baseline.sh glace
@@ -35,7 +35,7 @@ bash scripts/method.sh
 METHOD_VARIANT="rscore_no_aug" bash scripts/method.sh
 METHOD_VARIANT="rscore_no_adjust" bash scripts/method.sh
 
-export DATA_PATH="data/synthetic_rscore_scene_seed13.npz"
+export DATA_PATH="data/synthetic_localization_scene_seed13.npz"
 export OUTPUT_DIR="checkpoints/rscore_synthetic_seed13"
 export EVAL_EXPERIMENT="synthetic_visual_localization_seed13"
 bash scripts/baseline.sh glace

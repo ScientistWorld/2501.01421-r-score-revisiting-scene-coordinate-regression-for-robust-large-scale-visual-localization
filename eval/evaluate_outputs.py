@@ -55,7 +55,7 @@ def summarize(pred_path: Path, data: np.lib.npyio.NpzFile) -> dict[str, float]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data", default="data/synthetic_rscore_scene.npz")
+    parser.add_argument("--data", default="data/synthetic_localization_scene.npz")
     parser.add_argument("--pred-dir", default="checkpoints/rscore_synthetic")
     parser.add_argument("--output", default="scoring/scores.json")
     parser.add_argument("--experiment", default="synthetic_visual_localization")

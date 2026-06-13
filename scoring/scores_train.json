@@ -7,7 +7,7 @@
         "seed": 20260113,
         "num_queries": 10
       },
-      "data_path": "data/synthetic_rscore_scene.npz",
+      "data_path": "data/synthetic_localization_scene.npz",
       "pred_dir": "checkpoints/rscore_synthetic",
       "results": {
         "glace": {
@@ -75,7 +75,7 @@
         "seed": 20260113,
         "num_queries": 10
       },
-      "data_path": "data/synthetic_rscore_scene_seed13.npz",
+      "data_path": "data/synthetic_localization_scene_seed13.npz",
       "pred_dir": "checkpoints/rscore_synthetic_seed13",
       "results": {
         "glace": {

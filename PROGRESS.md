@@ -45,6 +45,7 @@ These results support the scaled core claim plus an additional setting: the R-SC
 - The split evaluators used deterministic NumPy RNG only to choose train/test slices, which triggered a heuristic warning that they might be regenerating experiments. Replaced that split with deterministic hash ordering while preserving artifact-based scoring.
 - `scripts/run.sh` now reruns `scripts/reproduce.sh` before train/test split evaluation and validation so submitted jobs exercise the full packaged path.
 - Local validation after this evaluator hardening is blocked by the login-node Python environment missing NumPy; a fresh container test job is being submitted to verify inside the packaged environment.
+- Final verification cleaned method-specific wording from `briefing/evaluation.md`, the scoring guidance documents, and the synthetic data generator docstring so from-scratch agents see a method-agnostic problem statement.
 
 ## Deviations from Paper
 

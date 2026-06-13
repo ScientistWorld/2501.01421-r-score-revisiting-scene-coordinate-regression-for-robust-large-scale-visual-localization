@@ -24,7 +24,7 @@ if [ "$NAME" != "glace" ]; then
 fi
 
 bash scripts/download.sh
-DATA_PATH="${DATA_PATH:-data/synthetic_rscore_scene.npz}"
+DATA_PATH="${DATA_PATH:-data/synthetic_localization_scene.npz}"
 OUTPUT_DIR="${OUTPUT_DIR:-checkpoints/rscore_synthetic}"
 EVAL_EXPERIMENT="${EVAL_EXPERIMENT:-synthetic_visual_localization}"
 mkdir -p "$OUTPUT_DIR"

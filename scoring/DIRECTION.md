@@ -2,16 +2,16 @@
 
 ## Research Problem
 
-This benchmark studies compact scene coordinate regression for visual localization. The question is how to make SCR robust in visually ambiguous scenes while preserving the storage advantages over feature-matching maps.
+This benchmark studies compact learned visual localization in scenes with ambiguous local evidence. The question is how to improve held-out pose accuracy while preserving the storage advantages of a small scene representation.
 
-## Core Contribution
+## Improvement Goal
 
-The paper's contribution is in disambiguating and supervising SCR: global context should help choose the correct scene-coordinate mode, and reprojection-only training should better supervise useful near points.
+Future agents should improve strict localization accuracy and median pose error on the provided scenes without increasing the model/map-size constraints or using held-out query labels.
 
 ## Approach Scope
 
-Improvements should stay within the SCR family: predict 2D-3D correspondences from observations, then estimate a camera pose with geometric constraints. In-scope changes include different compact global encodings, graph or retrieval strategies, augmentation policies, robust losses, refinement modules, or PnP hypothesis selection.
+In-scope work includes changes to the compact learned representation, use of training-scene context, training objectives, candidate generation, geometric pose estimation, and robustness/compactness trade-offs. The output must remain compatible with the evaluator's pose-prediction JSON format.
 
 ## Out Of Bounds
 
-Replacing SCR with a conventional large feature-matching/SfM descriptor map is out of bounds. Direct pose regression without scene-coordinate prediction is out of bounds. Training a generic model to output poses without the paper's 2D-3D correspondence computation is out of bounds.
+Using held-out query ground truth, changing the dataset or metric definitions, or replacing the compact representation with a large stored descriptor map is out of bounds. Future agents may add their own comparison rows, but the fixed benchmark rows in `scoring/scores.json` must remain directly comparable.
