@@ -206,8 +206,8 @@
       "metrics": {
         "success_rate": {
           "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Fraction of query images for which the method emits a valid pose."
+          "coefficient": 0.0,
+          "description": "Diagnostic fraction of query images for which the method emits a valid pose. This is zero-weighted because the completed split run saturated at 100% for all methods; capped pose-error metrics carry the failure penalty."
         },
         "acc_0_25m_2deg": {
           "higher_is_better": true,
@@ -291,8 +291,8 @@
       "metrics": {
         "success_rate": {
           "higher_is_better": true,
-          "coefficient": 0.2,
-          "description": "Fraction of query images for which the method emits a valid pose."
+          "coefficient": 0.0,
+          "description": "Diagnostic fraction of query images for which the method emits a valid pose. This is zero-weighted because the completed split run saturated at 100% for all methods; capped pose-error metrics carry the failure penalty."
         },
         "acc_0_25m_2deg": {
           "higher_is_better": true,
