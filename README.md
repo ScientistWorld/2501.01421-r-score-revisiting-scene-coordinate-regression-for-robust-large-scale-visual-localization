@@ -224,6 +224,44 @@ Run `scripts/reproduce.sh` to train the implemented method and the included comp
 
 </details>
 
+### Iteration 5: gpt-5.5 (designer_stage_2)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 4m | **GPU**: 0.0h
+- **Jobs**: 7 total (4 completed, 3 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-13 19:05] - none
+- Started from the initialized R-SCoRe paper workspace and read the converted paper.
+- Identified the central claim: robust compact scene coordinate regression using covisibility global encodings, graph augmentation, depth-adjusted reprojection training, and multi-hypothesis PnP inference.
+
+### [2026-06-13 19:20] - method_runs
+- Implemented a scaled synthetic visual-localization benchmark with known poses, ambiguous local descriptors, covisibility, retrieval features, and held-out query poses.
+- Implemented R-SCoRe's core computation in `method/`: graph-derived global codes, graph-neighbor augmentation, coarse/refinement SCR MLP, depth-adjusted coarse reprojection loss, and geometric PnP inference.
+
+### [2026-06-13 19:46] - core_claim
+- Ran the scaled reproduction in the compute container.
+- R-SCoRe improved strict localization over the compact GLACE-style SCR baseline on two deterministic synthetic scenes while preserving compact model and map-size metrics.
+- `python validate.py --compare` passed in the packaged container.
+
+### [2026-06-13 20:02] - core_claim
+- Audited final packaging and tightened the submission path so `scripts/run.sh` regenerates reproduction outputs before validation.
+- Updated evaluation to recompute pose errors from predicted `R`/`t` and dataset ground truth instead of trusting method-emitted diagnostic fields.
+
+### [2026-06-13 20:18] - core_claim
+- Continuation audit found the implementation is a scaled but recognizable R-SCoRe reproduction: covisibility-derived global codes, graph augmentation, coarse/refinement SCR, depth-adjusted coarse reprojection loss, and multi-hypothesis PnP are present.
+- Evaluation is independent of `method/`, reads prediction artifacts, and now computes pose errors itself.
+- Submitting a fresh container job to regenerate all scaled scores after the evaluator hardening before restoring `core_claim_plus`.
+
+### [2026-06-13 20:22] - core_claim_plus
+- Fresh GPU test job `fcf99920-0dd` regenerated the full scaled reproduction and exited successfully.
+- `python validate.py --compare` passed in the packaged container after evaluator hardening and artifact regeneration.
+- R-SCoRe reproduced the core localization improvement over the compact GLACE-style SCR baseline on two deterministic synthetic scenes while preserving compact model and map-size metrics.
+- The graph-neighbor augmentation ablation supports a secondary component claim; the depth-adjusted supervision ablation remains mixed on this synthetic benchmark.
+
+</details>
+
 
 ---
 
