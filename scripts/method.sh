@@ -14,9 +14,10 @@ bash scripts/download.sh
 DATA_PATH="${DATA_PATH:-data/synthetic_rscore_scene.npz}"
 OUTPUT_DIR="${OUTPUT_DIR:-checkpoints/rscore_synthetic}"
 EVAL_EXPERIMENT="${EVAL_EXPERIMENT:-synthetic_visual_localization}"
+METHOD_VARIANT="${METHOD_VARIANT:-rscore}"
 mkdir -p "$OUTPUT_DIR"
 python method/run_experiment.py \
-  --variant rscore \
+  --variant "$METHOD_VARIANT" \
   --data "$DATA_PATH" \
   --output-dir "$OUTPUT_DIR" \
   --steps "${RSCORE_STEPS:-2500}" \

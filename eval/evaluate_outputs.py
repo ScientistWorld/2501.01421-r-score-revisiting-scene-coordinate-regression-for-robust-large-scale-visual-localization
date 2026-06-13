@@ -35,18 +35,17 @@ def main() -> None:
     data = np.load(args.data)
     pred_dir = Path(args.pred_dir)
     results = {}
-    for name in ("glace", "rscore"):
-        path = pred_dir / f"{name}_predictions.json"
-        if path.exists():
-            metrics = summarize(path, data)
-            stats = pred_dir / f"{name}_train_stats.json"
-            if stats.exists():
-                train_stats = json.loads(stats.read_text())
-                metrics["param_count_M"] = train_stats["parameters"] / 1_000_000
-                ckpt = pred_dir / f"{name}.pt"
-                if ckpt.exists():
-                    metrics["map_size_mb"] = ckpt.stat().st_size / 1_000_000
-            results[name] = metrics
+    for path in sorted(pred_dir.glob("*_predictions.json")):
+        name = path.name.removesuffix("_predictions.json")
+        metrics = summarize(path, data)
+        stats = pred_dir / f"{name}_train_stats.json"
+        if stats.exists():
+            train_stats = json.loads(stats.read_text())
+            metrics["param_count_M"] = train_stats["parameters"] / 1_000_000
+            ckpt = pred_dir / f"{name}.pt"
+            if ckpt.exists():
+                metrics["map_size_mb"] = ckpt.stat().st_size / 1_000_000
+        results[name] = metrics
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists():

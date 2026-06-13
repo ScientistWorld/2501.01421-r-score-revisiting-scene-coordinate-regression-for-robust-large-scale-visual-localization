@@ -31,6 +31,8 @@ export OUTPUT_DIR="checkpoints/rscore_synthetic"
 export EVAL_EXPERIMENT="synthetic_visual_localization"
 bash scripts/baseline.sh glace
 bash scripts/method.sh
+METHOD_VARIANT="rscore_no_aug" bash scripts/method.sh
+METHOD_VARIANT="rscore_no_adjust" bash scripts/method.sh
 
 export DATA_PATH="data/synthetic_rscore_scene_seed13.npz"
 export OUTPUT_DIR="checkpoints/rscore_synthetic_seed13"

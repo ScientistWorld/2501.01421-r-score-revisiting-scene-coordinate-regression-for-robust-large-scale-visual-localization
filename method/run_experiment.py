@@ -81,7 +81,7 @@ def train(args: argparse.Namespace) -> tuple[Path, dict[str, float]]:
     data = np.load(args.data)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    if args.variant == "rscore":
+    if args.variant in {"rscore", "rscore_no_aug", "rscore_no_adjust"}:
         global_np, neighbors = node2vec_embeddings(data["covis"], args.global_dim, args.seed)
     else:
         global_np, neighbors = random_global_embeddings(data["retrieval"], data["train_images"], args.global_dim, args.seed)
@@ -102,7 +102,7 @@ def train(args: argparse.Namespace) -> tuple[Path, dict[str, float]]:
         img_ids = obs_img[idx.cpu().numpy()]
         aug_ids = []
         for img_id in img_ids:
-            if args.variant == "rscore" and len(neighbors[img_id]) and rng.random() > 0.5:
+            if args.variant in {"rscore", "rscore_no_adjust"} and len(neighbors[img_id]) and rng.random() > 0.5:
                 aug_ids.append(int(rng.choice(neighbors[img_id])))
             else:
                 aug_ids.append(int(img_id))
@@ -115,7 +115,10 @@ def train(args: argparse.Namespace) -> tuple[Path, dict[str, float]]:
         rel_t = step / max(1, args.steps - 1)
         tau0 = math.sqrt(max(0.0, 1 - rel_t * rel_t)) * 50.0 + 1.0
         tau = math.sqrt(max(0.0, 1 - rel_t * rel_t)) * 25.0 + 1.0
-        depth_scale = torch.sqrt(d0.clamp(min=0.1).square() / (d0.clamp(min=0.1).square() + args.sigma3**2))
+        if args.variant == "rscore_no_adjust":
+            depth_scale = torch.ones_like(d0)
+        else:
+            depth_scale = torch.sqrt(d0.clamp(min=0.1).square() / (d0.clamp(min=0.1).square() + args.sigma3**2))
         loss0 = tau0 * robust_geman((e0 / tau0) * depth_scale)
         loss = tau * robust_geman(e / tau)
         valid = (d > 0.2) & (d < 16.0)
@@ -197,7 +200,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="data/synthetic_rscore_scene.npz")
     parser.add_argument("--output-dir", default="checkpoints/rscore_synthetic")
-    parser.add_argument("--variant", choices=["rscore", "glace"], default="rscore")
+    parser.add_argument("--variant", choices=["rscore", "glace", "rscore_no_aug", "rscore_no_adjust"], default="rscore")
     parser.add_argument("--steps", type=int, default=2500)
     parser.add_argument("--batch-size", type=int, default=4096)
     parser.add_argument("--width", type=int, default=192)
