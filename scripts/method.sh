@@ -11,13 +11,16 @@ set -euo pipefail
 cd /home/user
 
 bash scripts/download.sh
-mkdir -p checkpoints/rscore_synthetic
+DATA_PATH="${DATA_PATH:-data/synthetic_rscore_scene.npz}"
+OUTPUT_DIR="${OUTPUT_DIR:-checkpoints/rscore_synthetic}"
+EVAL_EXPERIMENT="${EVAL_EXPERIMENT:-synthetic_visual_localization}"
+mkdir -p "$OUTPUT_DIR"
 python method/run_experiment.py \
   --variant rscore \
-  --data data/synthetic_rscore_scene.npz \
-  --output-dir checkpoints/rscore_synthetic \
+  --data "$DATA_PATH" \
+  --output-dir "$OUTPUT_DIR" \
   --steps "${RSCORE_STEPS:-2500}" \
   --batch-size "${RSCORE_BATCH_SIZE:-4096}" \
   --width "${RSCORE_WIDTH:-192}"
 
-bash scripts/evaluate.sh checkpoints/rscore_synthetic
+DATA_PATH="$DATA_PATH" OUTPUT_DIR="$OUTPUT_DIR" EVAL_EXPERIMENT="$EVAL_EXPERIMENT" bash scripts/evaluate.sh "$OUTPUT_DIR"

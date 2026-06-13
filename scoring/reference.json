@@ -2,7 +2,7 @@
   "experiments": {
     "aachen_day_night": {
       "description": "Paper's main Aachen Day-Night benchmark, reporting localization accuracy at three thresholds and map size.",
-      "weight": 0.44,
+      "weight": 0.43,
       "primary_metric": "night_acc_0_25m_2deg",
       "metrics": {
         "day_acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 0.5},
@@ -105,6 +105,45 @@
     },
     "synthetic_visual_localization": {
       "description": "Scaled reproduction benchmark using the same threshold family as Aachen Night; paper values are included as reference targets for the reproduced baseline and method.",
+      "weight": 0.01,
+      "primary_metric": "acc_0_25m_2deg",
+      "metrics": {
+        "success_rate": {"higher_is_better": true, "coefficient": 0.2},
+        "acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 1.0},
+        "acc_0_5m_5deg": {"higher_is_better": true, "coefficient": 0.5},
+        "acc_5m_10deg": {"higher_is_better": true, "coefficient": 0.25},
+        "median_translation_error_m": {"higher_is_better": false, "coefficient": -0.2},
+        "median_rotation_error_deg": {"higher_is_better": false, "coefficient": -0.2},
+        "param_count_M": {"higher_is_better": false, "coefficient": -0.1},
+        "map_size_mb": {"higher_is_better": false, "coefficient": -0.1}
+      },
+      "results": {
+        "glace": {
+          "type": "baseline",
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 1.0,
+          "acc_0_5m_5deg": 1.0,
+          "acc_5m_10deg": 17.3,
+          "median_translation_error_m": 1.0,
+          "median_rotation_error_deg": 10.0,
+          "param_count_M": 0.152262,
+          "map_size_mb": 27.0
+        },
+        "rscore": {
+          "type": "proposed",
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 64.3,
+          "acc_0_5m_5deg": 89.8,
+          "acc_5m_10deg": 96.9,
+          "median_translation_error_m": 0.25,
+          "median_rotation_error_deg": 2.0,
+          "param_count_M": 0.152262,
+          "map_size_mb": 47.0
+        }
+      }
+    },
+    "synthetic_visual_localization_seed13": {
+      "description": "Second scaled synthetic localization setting with a different deterministic scene seed and slightly fewer training views.",
       "weight": 0.01,
       "primary_metric": "acc_0_25m_2deg",
       "metrics": {

@@ -30,6 +30,7 @@ def main() -> None:
     parser.add_argument("--data", default="data/synthetic_rscore_scene.npz")
     parser.add_argument("--pred-dir", default="checkpoints/rscore_synthetic")
     parser.add_argument("--output", default="scoring/scores.json")
+    parser.add_argument("--experiment", default="synthetic_visual_localization")
     args = parser.parse_args()
     data = np.load(args.data)
     pred_dir = Path(args.pred_dir)
@@ -46,9 +47,13 @@ def main() -> None:
                 if ckpt.exists():
                     metrics["map_size_mb"] = ckpt.stat().st_size / 1_000_000
             results[name] = metrics
-    scores = {"experiments": {"synthetic_visual_localization": {"results": results}}}
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        scores = json.loads(out.read_text())
+    else:
+        scores = {"experiments": {}}
+    scores.setdefault("experiments", {})[args.experiment] = {"results": results}
     out.write_text(json.dumps(scores, indent=2))
     print(json.dumps(scores, indent=2))
 

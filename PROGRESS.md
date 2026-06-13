@@ -20,15 +20,16 @@ These results support the core scaled claim: the R-SCoRe computation improves lo
 
 ## Remaining
 
-- Run the containerized job to generate the dataset, train the GLACE-style baseline, train R-SCoRe, evaluate both, and compare against `scoring/reference.json`.
-- If the baseline is too strong or the method does not improve localization, adjust only scale/data difficulty or training hyperparameters while preserving the paper's algorithm.
-- Re-run validation after adding the diagnostic metrics emitted by the evaluator to `reference.json`.
+- Run the expanded two-setting reproduction to test whether the core claim holds beyond the first synthetic scene.
+- If the second setting fails to show a meaningful improvement, inspect whether the scene is too sparse, too easy, or undertrained, then adjust scale/hyperparameters without changing the algorithm.
 
 ## Issues
 
 - The login-node Python environment does not include NumPy, so data generation and smoke execution are deferred to the container job where `environment/setup.sh` installs dependencies.
 - First container job generated the synthetic dataset and installed dependencies, then failed at inference because PyTorch 2.6+ changed `torch.load` to default to `weights_only=True`. The checkpoint is created locally by the same script, so loading with `weights_only=False` is appropriate and has been patched.
 - Second container job completed training/evaluation but failed final validation because the evaluator emitted useful diagnostic metrics not declared in `reference.json`. The schema has been updated to include them.
+- CPU validation job passed after the scoring schema fix.
+- Added a second deterministic synthetic setting (`synthetic_visual_localization_seed13`) to push toward `core_claim_plus`.
 
 ## Deviations from Paper
 

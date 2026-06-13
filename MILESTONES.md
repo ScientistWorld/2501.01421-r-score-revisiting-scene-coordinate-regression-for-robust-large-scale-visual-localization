@@ -31,5 +31,10 @@
 - R-SCoRe improved strict pose accuracy from 35.0% to 55.0% with the same 0.152M-parameter compact regressor.
 - Job failed only at final validation because `reference.json` did not list all emitted diagnostic metrics; the scoring schema has been patched.
 
+### [2026-06-13 19:32] - core_claim
+- CPU validation job passed with the reproduced scores.
+- Added a second deterministic synthetic setting to test the claim beyond one scene.
+- Submitted an expanded GPU run for `core_claim_plus`.
+
 ## Stop Justification
-- Not stopped. Core claim is reached on the scaled synthetic benchmark; validation cleanup is being submitted next.
+- Not stopped. Core claim is reached; an expanded two-setting run is being submitted next.

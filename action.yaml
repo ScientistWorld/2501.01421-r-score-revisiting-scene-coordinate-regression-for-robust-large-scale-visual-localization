@@ -28,7 +28,7 @@
 #   notes: "Reproduced the core claim. Environment packaged."
 
 action: submit
-gpus: 0
+gpus: 1
 test: true
 milestone: core_claim
-notes: "Validation-only CPU job after schema fix; re-evaluate existing R-SCoRe/GLACE outputs and run validate.py --compare."
+notes: "Expanded run for core_claim_plus: train/evaluate GLACE-style baseline and R-SCoRe on two deterministic synthetic localization settings, then validate."

@@ -7,9 +7,16 @@ Tests whether a compact learned localizer estimates held-out query poses in an a
 - **Metric**: `acc_0_25m_2deg` (higher is better)
 - **Run**: `bash scripts/reproduce.sh`, then inspect `scoring/scores.json`
 
+## Primary: synthetic_visual_localization_seed13
+
+Tests the same localization target on a second deterministic scene with fewer training views.
+
+- **Metric**: `acc_0_25m_2deg` (higher is better)
+- **Run**: `bash scripts/reproduce.sh`, then inspect `scoring/scores.json`
+
 ## Constraint: synthetic_visual_localization
 
-Tests whether localization gains are achieved with a compact neural scene representation rather than a large stored map.
+Tests whether localization gains are achieved with a compact neural scene representation rather than a large stored map in both synthetic experiments.
 
 - **Metrics**: `param_count_M` and `map_size_mb` (lower is better)
 - **Run**: `bash scripts/evaluate.sh checkpoints/rscore_synthetic`

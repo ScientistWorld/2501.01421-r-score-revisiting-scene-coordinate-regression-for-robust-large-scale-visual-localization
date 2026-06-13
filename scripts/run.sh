@@ -13,5 +13,5 @@ set -euo pipefail
 
 cd /home/user
 
-bash scripts/evaluate.sh checkpoints/rscore_synthetic
+bash scripts/reproduce.sh
 python validate.py --compare

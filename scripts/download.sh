@@ -21,3 +21,12 @@ mkdir -p data data/downloads
 if [ ! -e data/synthetic_rscore_scene.npz ]; then
   python data/create_synthetic_scene.py --output data/synthetic_rscore_scene.npz
 fi
+
+if [ ! -e data/synthetic_rscore_scene_seed13.npz ]; then
+  python data/create_synthetic_scene.py \
+    --output data/synthetic_rscore_scene_seed13.npz \
+    --seed 13 \
+    --train-per-region 24 \
+    --test-per-region 10 \
+    --points-per-region 160
+fi
