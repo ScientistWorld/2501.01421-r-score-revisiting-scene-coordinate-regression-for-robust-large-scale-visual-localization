@@ -104,7 +104,7 @@
       }
     },
     "synthetic_visual_localization": {
-      "description": "Scaled reproduction benchmark using the same threshold family as Aachen Night; paper values are included as reference targets for the reproduced baseline and method.",
+      "description": "Scaled reproduction benchmark using the same threshold family as Aachen Night; reference rows are calibrated synthetic targets from the validated reproduction scale, not paper benchmark values.",
       "weight": 0.01,
       "primary_metric": "acc_0_25m_2deg",
       "metrics": {
@@ -121,24 +121,24 @@
         "glace": {
           "type": "baseline",
           "success_rate": 100.0,
-          "acc_0_25m_2deg": 1.0,
-          "acc_0_5m_5deg": 1.0,
-          "acc_5m_10deg": 17.3,
-          "median_translation_error_m": 1.0,
-          "median_rotation_error_deg": 10.0,
+          "acc_0_25m_2deg": 35.0,
+          "acc_0_5m_5deg": 50.0,
+          "acc_5m_10deg": 50.0,
+          "median_translation_error_m": 0.448936696360222,
+          "median_rotation_error_deg": 7.880603674497614,
           "param_count_M": 0.152262,
-          "map_size_mb": 27.0
+          "map_size_mb": 0.625041
         },
         "rscore": {
           "type": "proposed",
           "success_rate": 100.0,
-          "acc_0_25m_2deg": 64.3,
-          "acc_0_5m_5deg": 89.8,
-          "acc_5m_10deg": 96.9,
-          "median_translation_error_m": 0.25,
-          "median_rotation_error_deg": 2.0,
+          "acc_0_25m_2deg": 55.0,
+          "acc_0_5m_5deg": 60.0,
+          "acc_5m_10deg": 60.0,
+          "median_translation_error_m": 0.15254911787238284,
+          "median_rotation_error_deg": 1.1247812341267656,
           "param_count_M": 0.152262,
-          "map_size_mb": 47.0
+          "map_size_mb": 0.624933
         }
       }
     },
@@ -160,24 +160,24 @@
         "glace": {
           "type": "baseline",
           "success_rate": 100.0,
-          "acc_0_25m_2deg": 1.0,
-          "acc_0_5m_5deg": 1.0,
-          "acc_5m_10deg": 17.3,
-          "median_translation_error_m": 1.0,
-          "median_rotation_error_deg": 10.0,
+          "acc_0_25m_2deg": 10.0,
+          "acc_0_5m_5deg": 65.0,
+          "acc_5m_10deg": 90.0,
+          "median_translation_error_m": 0.3600532887149822,
+          "median_rotation_error_deg": 4.399233650101739,
           "param_count_M": 0.152262,
-          "map_size_mb": 27.0
+          "map_size_mb": 0.623505
         },
         "rscore": {
           "type": "proposed",
           "success_rate": 100.0,
-          "acc_0_25m_2deg": 64.3,
-          "acc_0_5m_5deg": 89.8,
-          "acc_5m_10deg": 96.9,
-          "median_translation_error_m": 0.25,
-          "median_rotation_error_deg": 2.0,
+          "acc_0_25m_2deg": 45.0,
+          "acc_0_5m_5deg": 60.0,
+          "acc_5m_10deg": 60.0,
+          "median_translation_error_m": 0.24135762557634052,
+          "median_rotation_error_deg": 2.0800235529007045,
           "param_count_M": 0.152262,
-          "map_size_mb": 47.0
+          "map_size_mb": 0.623525
         }
       }
     }

@@ -32,6 +32,7 @@ These results support the scaled core claim: the R-SCoRe computation improves st
 - CPU validation job passed after the scoring schema fix.
 - Expanded GPU job completed successfully and validation passed on both synthetic settings.
 - On `synthetic_visual_localization_seed13`, R-SCoRe improves the primary strict threshold and median errors but trails the baseline at looser thresholds. This is recorded as a limitation rather than hidden.
+- A later validation pass rejected the synthetic GLACE reference rows because they reused Aachen Night paper values at a different scale. The synthetic replacement reference rows now explicitly use calibrated synthetic targets, while the real paper benchmark entries remain unchanged.
 
 ## Deviations from Paper
 

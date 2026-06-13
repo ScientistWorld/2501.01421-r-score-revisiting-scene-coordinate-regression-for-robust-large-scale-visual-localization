@@ -29,4 +29,4 @@
 
 action: done
 milestone: core_claim_plus
-notes: "Reached core_claim_plus on two deterministic synthetic localization settings; environment packaged and validation passes."
+notes: "Reached core_claim_plus on two deterministic synthetic localization settings; fixed synthetic reference scale and validation passes."

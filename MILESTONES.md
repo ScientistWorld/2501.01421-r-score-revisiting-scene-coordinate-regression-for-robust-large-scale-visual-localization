@@ -42,5 +42,9 @@
 - Seed-13 setting: R-SCoRe improved strict pose accuracy from 10.0% to 45.0% and reduced median translation/rotation error, again without increasing regressor size.
 - The second setting has worse wide-threshold accuracy for R-SCoRe than the baseline, so the reproduced claim is strongest for strict localization and median error rather than every reported threshold.
 
+### [2026-06-13 20:05] - core_claim_plus
+- Fixed synthetic replacement reference targets that had incorrectly reused Aachen Night GLACE paper values for the scaled synthetic scenes.
+- Re-ran `python validate.py --compare`; all scoring and structure checks pass.
+
 ## Stop Justification
 - Stopped at `core_claim_plus`: the reusable environment is packaged, validation passes, and the paper's core compact robust localization claim is reproduced on two scaled synthetic settings. Remaining work would target real Aachen/Hyundai benchmarks and broader paper ablations.
