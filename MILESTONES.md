@@ -24,5 +24,9 @@
 - Audited the continuation workspace and confirmed that the implemented computation follows the R-SCoRe SCR pipeline rather than a surrogate pose regressor.
 - Fixed scoring metadata so synthetic reference rows are documented as local benchmark targets rather than paper-reported values, and made reproduction scripts clear stale output artifacts before reruns.
 
+### [2026-06-13 20:15] - core_claim_plus
+- Completed the synthetic ablation run. Covisibility-neighbor augmentation was important on the synthetic scene, but depth-adjusted supervision was not beneficial in this scaled setting.
+- Fixed validation by adding the ablation method rows to the synthetic benchmark schema.
+
 ## Stop Justification
 - Not stopped. The next submitted job expands the reproduction toward secondary claims.

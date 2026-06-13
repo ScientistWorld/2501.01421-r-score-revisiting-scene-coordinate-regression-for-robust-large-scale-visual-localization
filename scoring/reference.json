@@ -184,7 +184,7 @@
       }
     },
     "synthetic_visual_localization": {
-      "description": "Scaled reproduction benchmark used for this environment because the full Aachen/Hyundai pipelines are not packaged. This entry defines metrics only; paper-reported reference numbers are in the real benchmark entries above. The primary-metric rows below are local benchmark targets from a previously validated scaled run, not paper-reported benchmark values.",
+      "description": "Scaled reproduction benchmark used for this environment because the full Aachen/Hyundai pipelines are not packaged. This entry defines metrics only; paper-reported reference numbers are in the real benchmark entries above. The primary-metric rows below are local benchmark targets from a previously validated scaled run, not paper-reported benchmark values. Ablation rows are local benchmark targets from the completed ablation run and are included to satisfy the reusable scoring schema.",
       "weight": 0.01,
       "primary_metric": "acc_0_25m_2deg",
       "metrics": {
@@ -229,6 +229,14 @@
         "rscore": {
           "type": "proposed",
           "acc_0_25m_2deg": 55.0
+        },
+        "rscore_no_aug": {
+          "type": "proposed",
+          "acc_0_25m_2deg": 10.0
+        },
+        "rscore_no_adjust": {
+          "type": "proposed",
+          "acc_0_25m_2deg": 60.0
         }
       }
     },

@@ -14,6 +14,7 @@ The completed reproduction trained and evaluated both systems on two determinist
 
 - `synthetic_visual_localization`: GLACE-style baseline reached 35.0% at `(0.25m, 2deg)`, 50.0% at `(0.5m, 5deg)`, median translation error 0.449m, and median rotation error 7.88deg. R-SCoRe reached 55.0%, 60.0%, 0.153m, and 1.12deg on the same metrics.
 - `synthetic_visual_localization_seed13`: GLACE-style baseline reached 10.0% at `(0.25m, 2deg)`, 65.0% at `(0.5m, 5deg)`, median translation error 0.360m, and median rotation error 4.40deg. R-SCoRe reached 45.0%, 60.0%, 0.241m, and 2.08deg on the same metrics.
+- Synthetic ablation on `synthetic_visual_localization`: removing covisibility-neighbor augmentation dropped strict accuracy from 55.0% to 10.0% and worsened median errors to 1.985m / 11.90deg. Removing depth adjustment reached 60.0% strict accuracy and slightly better median errors than the full variant, so this synthetic setup does not support the paper's depth-adjusted supervision claim.
 - Both models use the same compact 0.152M-parameter regressor and about 0.63MB checkpoints.
 
 These results support the scaled core claim: the R-SCoRe computation improves strict localization and median pose error over a compact SCR baseline without increasing model size. On the second setting, the baseline remains better at the looser `(0.5m, 5deg)` and `(5m, 10deg)` thresholds, so future work should inspect whether additional training or scene scale closes that gap.
@@ -35,6 +36,7 @@ These results support the scaled core claim: the R-SCoRe computation improves st
 - Expanded GPU job completed successfully and validation passed on both synthetic settings.
 - On `synthetic_visual_localization_seed13`, R-SCoRe improves the primary strict threshold and median errors but trails the baseline at looser thresholds. This is recorded as a limitation rather than hidden.
 - A later validation pass rejected the synthetic GLACE reference rows because they reused Aachen Night paper values at a different scale. The synthetic replacement reference rows now explicitly use calibrated synthetic targets, while the real paper benchmark entries remain unchanged.
+- The ablation expansion job trained successfully but failed validation because the new ablation method names were missing from `reference.json`. Added those method rows as local benchmark targets and re-ran `python validate.py --compare` successfully.
 
 ## Deviations from Paper
 

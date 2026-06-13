@@ -20,3 +20,11 @@ Tests whether localization gains are achieved with a compact neural scene repres
 
 - **Metrics**: `param_count_M` and `map_size_mb` (lower is better)
 - **Run**: `bash scripts/evaluate.sh checkpoints/rscore_synthetic`
+
+## Ablation: synthetic_visual_localization
+
+Tests whether the final method outperforms local component removals on the same synthetic scene.
+
+- **Methods**: `rscore`, `rscore_no_aug`, `rscore_no_adjust`
+- **Metric**: `acc_0_25m_2deg` (higher is better), with median pose errors as diagnostics
+- **Run**: `bash scripts/reproduce.sh`, then inspect `scoring/scores.json`
