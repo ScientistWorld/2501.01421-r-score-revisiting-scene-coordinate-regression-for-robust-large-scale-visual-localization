@@ -4,5 +4,19 @@
 
 ## Progress Log
 
-## Stop Justification
-- Completed at milestone `core_claim`.
+### [2026-06-13 19:05] - none
+- Started from the initialized R-SCoRe paper workspace and read the converted paper.
+- Identified the central claim: robust compact scene coordinate regression using covisibility global encodings, graph augmentation, depth-adjusted reprojection training, and multi-hypothesis PnP inference.
+
+### [2026-06-13 19:20] - method_runs
+- Implemented a scaled synthetic visual-localization benchmark with known poses, ambiguous local descriptors, covisibility, retrieval features, and held-out query poses.
+- Implemented R-SCoRe's core computation in `method/`: graph-derived global codes, graph-neighbor augmentation, coarse/refinement SCR MLP, depth-adjusted coarse reprojection loss, and geometric PnP inference.
+
+### [2026-06-13 19:46] - core_claim
+- Ran the scaled reproduction in the compute container.
+- R-SCoRe improved strict localization over the compact GLACE-style SCR baseline on two deterministic synthetic scenes while preserving compact model and map-size metrics.
+- `python validate.py --compare` passed in the packaged container.
+
+### [2026-06-13 20:02] - core_claim
+- Audited final packaging and tightened the submission path so `scripts/run.sh` regenerates reproduction outputs before validation.
+- Updated evaluation to recompute pose errors from predicted `R`/`t` and dataset ground truth instead of trusting method-emitted diagnostic fields.

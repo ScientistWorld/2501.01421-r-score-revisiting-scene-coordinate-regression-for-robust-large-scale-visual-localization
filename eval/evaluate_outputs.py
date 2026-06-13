@@ -8,13 +8,41 @@ from pathlib import Path
 import numpy as np
 
 
+def pose_error(r_est: np.ndarray, t_est: np.ndarray, r_gt: np.ndarray, t_gt: np.ndarray) -> tuple[float, float]:
+    c_est = -r_est.T @ t_est.reshape(3)
+    c_gt = -r_gt.T @ t_gt.reshape(3)
+    translation_error = float(np.linalg.norm(c_est - c_gt))
+    d_r = r_est @ r_gt.T
+    cos = np.clip((np.trace(d_r) - 1.0) / 2.0, -1.0, 1.0)
+    rotation_error = float(np.degrees(np.arccos(cos)))
+    return translation_error, rotation_error
+
+
 def summarize(pred_path: Path, data: np.lib.npyio.NpzFile) -> dict[str, float]:
     payload = json.loads(pred_path.read_text())
     preds = payload["predictions"]
-    test_images = [str(int(i)) for i in data["test_images"]]
-    ok = [preds.get(i, {}).get("ok", False) for i in test_images]
-    terr = np.array([preds.get(i, {}).get("translation_error_m", np.inf) for i in test_images], dtype=float)
-    rerr = np.array([preds.get(i, {}).get("rotation_error_deg", np.inf) for i in test_images], dtype=float)
+    test_images = [int(i) for i in data["test_images"]]
+    ok = []
+    terr = []
+    rerr = []
+    for img in test_images:
+        pred = preds.get(str(img), {})
+        has_pose = pred.get("ok", False) and "R" in pred and "t" in pred
+        ok.append(bool(has_pose))
+        if has_pose:
+            this_terr, this_rerr = pose_error(
+                np.asarray(pred["R"], dtype=float),
+                np.asarray(pred["t"], dtype=float),
+                data["R"][img],
+                data["t"][img],
+            )
+            terr.append(this_terr)
+            rerr.append(this_rerr)
+        else:
+            terr.append(np.inf)
+            rerr.append(np.inf)
+    terr = np.asarray(terr, dtype=float)
+    rerr = np.asarray(rerr, dtype=float)
     return {
         "success_rate": float(np.mean(ok) * 100.0),
         "acc_0_25m_2deg": float(np.mean((terr < 0.25) & (rerr < 2.0)) * 100.0),
