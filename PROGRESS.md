@@ -46,6 +46,8 @@ These results support the scaled core claim plus an additional setting: the R-SC
 - `scripts/run.sh` now reruns `scripts/reproduce.sh` before train/test split evaluation and validation so submitted jobs exercise the full packaged path.
 - Local validation after this evaluator hardening is blocked by the login-node Python environment missing NumPy; a fresh container test job is being submitted to verify inside the packaged environment.
 - Final verification cleaned method-specific wording from `briefing/evaluation.md`, the scoring guidance documents, and the synthetic data generator docstring so from-scratch agents see a method-agnostic problem statement.
+- Standalone evaluator hardening added the region-balance and capped-error constraint metrics declared in `scoring/reference.json` to `scoring/scores.json`, and now fails fast if a prediction directory is empty instead of writing vacuous scores.
+- Local syntax validation passed for the modified evaluator and core Python modules, but full numeric validation still requires the packaged container because the login-node Python environment lacks NumPy.
 
 ## Deviations from Paper
 

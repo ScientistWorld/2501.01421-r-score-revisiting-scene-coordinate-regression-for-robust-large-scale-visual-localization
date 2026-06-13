@@ -1,4 +1,5 @@
-# Final verification completed.
-action: done
+action: submit
+gpus: 1
+test: true
 milestone: core_claim_plus
-notes: "Final verification passed after method-agnostic documentation cleanup; gym is ready with the documented synthetic-data limitation."
+notes: "Verify the hardened standalone evaluator by regenerating synthetic reproduction outputs, train/test split scores, and validate.py --compare inside the packaged container."

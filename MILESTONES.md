@@ -41,3 +41,8 @@
 - Final verification audited folder structure, data/download portability, evaluation independence, scoring coefficients, train/test split artifacts, and milestone consistency.
 - Cleaned method-specific wording from from-scratch-facing documentation while preserving the implemented method and reproduced scores.
 - Local `validate.py` execution remains blocked by the login-node Python environment lacking NumPy, but the packaged-container validation result recorded in `PROGRESS.md` supports the current milestone.
+
+### [2026-06-13 20:33] - core_claim_plus
+- Hardened the standalone artifact evaluator so `scoring/scores.json` includes the region-balance and capped-error constraint metrics declared in `scoring/reference.json`.
+- Added a fail-fast check for empty prediction directories to avoid silently accepting missing method outputs.
+- Submitting a fresh packaged test job to regenerate and validate the full score set after this evaluator contract fix.
