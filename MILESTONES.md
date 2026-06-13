@@ -33,4 +33,4 @@
 - Final milestone remains `core_claim_plus`: the core R-SCoRe claim is reproduced on two synthetic settings, with one useful ablation, but the scaled setup does not reproduce the paper's depth-adjusted supervision benefit.
 
 ## Stop Justification
-- Stopped at `core_claim_plus` after a successful container validation job. The environment is packaged and reusable, the core claim is supported on two deterministic synthetic localization settings, and the remaining paper-scale Aachen/Hyundai benchmarks require datasets/model components not available in this workspace.
+- Completed at milestone `core_claim_plus`.
