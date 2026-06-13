@@ -1,26 +1,121 @@
+# Overview
+
+- **Paper ID:** 2501.01421
+- **Title:** R-SCoRe: Revisiting Scene Coordinate Regression for Robust Large-Scale Visual Localization
+- **Domain:** Computer Vision / Visual Localization
+- **TL;DR:** R-SCoRe makes compact scene coordinate regression substantially more robust by using covisibility-aware global encodings and depth-adjusted reprojection training.
+
+## Short Summary
+
+The paper studies visual localization, where a query image must be assigned a 6-DoF camera pose in a known scene. Prior scene coordinate regression methods are compact but brittle under large-scale ambiguity and illumination shift. R-SCoRe improves this family with graph-learned global encodings, covisibility augmentation, a coarse/refinement MLP, and a depth-adjusted reprojection loss. The reported results show large gains over previous SCR methods on Aachen Day-Night and Hyundai Department Store while keeping maps far smaller than feature-matching systems.
+
+## Key Results
+
+- Aachen Night: R-SCoRe reports 64.3% to 66.3% at `(0.25m, 2deg)` with a 47MB map, compared with 1.0% for GLACE at 27MB.
+- Hyundai Department Store: R-SCoRe improves over GLACE across all three floors, especially the difficult B1 illumination-shift scene.
+- Ablations show that multiple global hypotheses, covisibility augmentation, covisibility encoding, and depth-adjusted supervision each contribute to improved localization.
+
+---
+
 # Problem Definition
-
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
-
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
 
 ## Research Question
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+Estimate the 6-DoF camera pose of a query image in a known scene using a compact learned scene representation. The benchmark focuses on large or visually ambiguous scenes where local image evidence alone can produce incorrect 2D-3D correspondences.
 
 ## Why It Matters
 
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
+Visual localization supports AR, robotics, and navigation. Classical feature-matching systems can be accurate, but their explicit 3D maps and descriptors can become very large. A successful learned localizer should remain accurate while using a much smaller scene representation.
 
 ## Success Criteria
 
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+A system should output camera poses for held-out query images with low translation and rotation error. It should also keep the learned map compact enough that gains cannot come merely from storing a large descriptor map.
+
+---
+
+# Paper's Method
+
+## Key Contribution
+
+R-SCoRe revisits scene coordinate regression for robust large-scale visual localization. It improves compact SCR by combining covisibility-aware global encodings, covisibility-based training augmentation, a coarse-to-refined coordinate regressor, and depth-adjusted reprojection supervision.
+
+## Approach
+
+The SCR network predicts a 3D scene coordinate for each 2D keypoint. A local patch descriptor is concatenated with an image-level global code. During training, global codes are learned from a covisibility graph with Node2Vec-style random walks, and the global code can be replaced by a neighboring image's code as data augmentation. During testing, multiple global-code hypotheses are retrieved from nearby training images; each hypothesis produces 2D-3D correspondences, PnP-RANSAC estimates a pose, and the hypothesis with the most inliers is selected.
+
+The network produces an intermediate coarse 3D coordinate and a final refined coordinate. The coarse output receives depth-adjusted reprojection loss, which reduces the tendency of reprojection-only SCR to favor distant points. The final output keeps the standard reprojection objective, with an early consistency term between coarse and final predictions.
+
+## Main Claims
+
+The primary claim is that a single compact SCR model can localize robustly in challenging large-scale scenes, closing much of the gap to feature matching while using much smaller maps. Secondary claims are that covisibility graph encodings and augmentation improve global disambiguation, and depth-adjusted reprojection supervision improves the distribution and accuracy of regressed scene coordinates.
+
+---
+
+# Evaluation
+
+## Metrics
+
+The main metric is the percentage of query images localized within translation and rotation thresholds. The paper reports threshold triplets such as `(0.25m, 2deg)`, `(0.5m, 5deg)`, and `(5m, 10deg)` for Aachen, and tighter indoor thresholds for Hyundai. Higher localization accuracy is better.
+
+The benchmark also records model/map size as a constraint metric. Lower size is better because the paper's claim is not only accuracy, but accuracy with a compact scene representation.
+
+## Baselines and Targets
+
+The paper compares against feature-matching systems with large maps, pose regression, and prior scene-coordinate-regression methods. The most relevant compact SCR baseline is GLACE. On Aachen Night, GLACE reports 1.0% at `(0.25m, 2deg)` with a 27MB map, while R-SCoRe reports 64.3% with depth supervision and 66.3% without depth supervision using a 47MB map.
+
+This reproduction uses a deterministic synthetic visual-localization benchmark that preserves the evaluation structure: known training poses, ambiguous local observations, held-out query poses, and accuracy thresholds. Scores are not expected to match Aachen or Hyundai numerically, but should demonstrate the same core claim: improved localization accuracy while remaining compact.
+
+## Evaluation Protocol
+
+Run `scripts/reproduce.sh` to train the implemented method and the included compact SCR baseline, then call `scripts/evaluate.sh`. Evaluation reads prediction artifacts from `checkpoints/rscore_synthetic` and writes `scoring/scores.json`. Evaluation code must not import from `method/`.
+
+---
+
+# Reproduction Log
+
+### Iteration 1: gpt-5.5
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 15m | **GPU**: 0.1h
+- **Jobs**: 4 total (2 completed, 2 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-13 19:03] - none
+- Read the R-SCoRe paper and extracted the core algorithmic requirements.
+- Implemented a scaled synthetic visual-localization benchmark and the R-SCoRe computation path.
+- Packaged scripts, environment setup, evaluation, and reference scoring metadata.
+- Submitted a first container job to verify the method and baseline run end-to-end.
+
+### [2026-06-13 19:15] - none
+- First job built the container, installed dependencies, and generated the synthetic dataset.
+- Job failed during inference on a PyTorch checkpoint loading compatibility issue.
+- Patched checkpoint loading and resubmitted the smoke test.
+
+### [2026-06-13 19:25] - core_claim
+- Second job ran the GLACE-style baseline and R-SCoRe end-to-end on the synthetic benchmark.
+- R-SCoRe improved strict pose accuracy from 35.0% to 55.0% with the same 0.152M-parameter compact regressor.
+- Job failed only at final validation because `reference.json` did not list all emitted diagnostic metrics; the scoring schema has been patched.
+
+### [2026-06-13 19:32] - core_claim
+- CPU validation job passed with the reproduced scores.
+- Added a second deterministic synthetic setting to test the claim beyond one scene.
+- Submitted an expanded GPU run for `core_claim_plus`.
+
+### [2026-06-13 19:45] - core_claim_plus
+- Expanded GPU job passed on two deterministic synthetic localization settings and `python validate.py --compare` succeeded.
+- Default setting: R-SCoRe improved strict pose accuracy from 35.0% to 55.0% with the same 0.152M-parameter compact regressor.
+- Seed-13 setting: R-SCoRe improved strict pose accuracy from 10.0% to 45.0% and reduced median translation/rotation error, again without increasing regressor size.
+- The second setting has worse wide-threshold accuracy for R-SCoRe than the baseline, so the reproduced claim is strongest for strict localization and median error rather than every reported threshold.
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: none**
+**Current: core_claim_plus**
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Completed at milestone `core_claim_plus`.

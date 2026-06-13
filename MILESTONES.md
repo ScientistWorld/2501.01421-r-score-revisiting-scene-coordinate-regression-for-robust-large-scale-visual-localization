@@ -47,4 +47,4 @@
 - Re-ran `python validate.py --compare`; all scoring and structure checks pass.
 
 ## Stop Justification
-- Stopped at `core_claim_plus`: the reusable environment is packaged, validation passes, and the paper's core compact robust localization claim is reproduced on two scaled synthetic settings. Remaining work would target real Aachen/Hyundai benchmarks and broader paper ablations.
+- Completed at milestone `core_claim_plus`.
