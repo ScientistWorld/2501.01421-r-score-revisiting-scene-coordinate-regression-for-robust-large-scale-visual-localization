@@ -20,11 +20,14 @@
 #
 # Called from run.sh after training, or independently.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+PRED_DIR="${1:-checkpoints/rscore_synthetic}"
+python eval/evaluate_outputs.py \
+  --data data/synthetic_rscore_scene.npz \
+  --pred-dir "$PRED_DIR" \
+  --output scoring/scores.json

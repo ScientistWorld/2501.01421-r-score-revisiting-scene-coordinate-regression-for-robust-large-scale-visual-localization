@@ -2,36 +2,26 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Read the paper and identified the core R-SCoRe components: covisibility graph global encoding, graph-neighbor augmentation, coarse/refinement scene-coordinate MLP, depth-adjusted reprojection loss, and multi-hypothesis PnP inference.
+- Implemented a deterministic synthetic visual-localization benchmark with known poses, held-out query images, ambiguous local descriptors, retrieval features, and a training covisibility graph.
+- Implemented the reproduced method in `method/` and a GLACE-style baseline wrapper in `baseline/`.
+- Implemented an evaluator in `eval/` that reads prediction artifacts and writes `scoring/scores.json` without importing from `method/`.
+- `python validate.py` passes before job submission.
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+No reproduced scores are available yet. The next submitted job runs `scripts/reproduce.sh`, producing method and baseline predictions and then `scoring/scores.json`.
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- Run the containerized job to generate the dataset, train the GLACE-style baseline, train R-SCoRe, evaluate both, and compare against `scoring/reference.json`.
+- If the baseline is too strong or the method does not improve localization, adjust only scale/data difficulty or training hyperparameters while preserving the paper's algorithm.
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- The login-node Python environment does not include NumPy, so data generation and smoke execution are deferred to the container job where `environment/setup.sh` installs dependencies.
 
 ## Deviations from Paper
 
-<!-- Do not edit this section unless you deviated from the paper's original setup.
-     For each deviation, document: what the paper used, what you substituted, and why.
-
-     ACCEPTABLE deviations (data/resource/scale substitutions — milestones still valid):
-       - Replaced a proprietary dataset with a public one
-       - Used a smaller model of the same architecture
-       - Scaled down training (fewer epochs, smaller batch)
-       - Used a different library for the same algorithm
-
-     UNACCEPTABLE deviations (algorithm substitutions — milestones above 'none' are void):
-       - Replaced the paper's algorithm with a fundamentally different one
-       - Wrote a generic model trained to approximate the method's outputs
-         instead of implementing the method's computational steps
-
-     The test: could someone reading your code identify which algorithm from
-     the paper you implemented? If not, you replaced the method. -->
-
+- The original paper evaluates on Aachen Day-Night and Hyundai Department Store. This first reproduction uses a small synthetic visual-localization scene because the full benchmark pipelines, pretrained local encoders, and large datasets are not available in the initialized workspace and are too large to recreate before the first smoke job.
+- The method is scaled down but preserves the computational steps needed for the core claim: covisibility-derived global embeddings, graph augmentation, scene-coordinate regression, depth-adjusted reprojection training, and multi-hypothesis PnP pose selection.

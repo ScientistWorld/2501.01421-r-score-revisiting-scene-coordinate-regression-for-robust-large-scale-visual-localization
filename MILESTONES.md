@@ -15,7 +15,11 @@
 
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-06-13 19:03] - none
+- Read the R-SCoRe paper and extracted the core algorithmic requirements.
+- Implemented a scaled synthetic visual-localization benchmark and the R-SCoRe computation path.
+- Packaged scripts, environment setup, evaluation, and reference scoring metadata.
+- Submitted a first container job to verify the method and baseline run end-to-end.
 
 ## Stop Justification
-- Completed at milestone `none`.
+- Not stopped. Current work is being submitted for the first method run.

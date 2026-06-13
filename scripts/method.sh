@@ -6,9 +6,18 @@
 # Usage:
 #   bash scripts/method.sh
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
-# TODO: run the paper's method
-# TODO: call scripts/evaluate.sh to score
+bash scripts/download.sh
+mkdir -p checkpoints/rscore_synthetic
+python method/run_experiment.py \
+  --variant rscore \
+  --data data/synthetic_rscore_scene.npz \
+  --output-dir checkpoints/rscore_synthetic \
+  --steps "${RSCORE_STEPS:-2500}" \
+  --batch-size "${RSCORE_BATCH_SIZE:-4096}" \
+  --width "${RSCORE_WIDTH:-192}"
+
+bash scripts/evaluate.sh checkpoints/rscore_synthetic

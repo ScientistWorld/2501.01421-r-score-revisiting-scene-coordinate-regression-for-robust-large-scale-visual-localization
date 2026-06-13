@@ -27,8 +27,8 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: pending
+action: submit
 gpus: 1
-test: false
+test: true
 milestone: none
-notes: ""
+notes: "Smoke-test the packaged R-SCoRe reproduction: generate synthetic data, train GLACE-style baseline and R-SCoRe, evaluate outputs, and run validation."

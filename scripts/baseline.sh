@@ -13,8 +13,23 @@
 # Usage:
 #   bash scripts/baseline.sh <name>
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
-# TODO: run baseline
+NAME="${1:-glace}"
+if [ "$NAME" != "glace" ]; then
+  echo "Only the GLACE-style baseline is implemented for this reproduction." >&2
+  exit 2
+fi
+
+bash scripts/download.sh
+mkdir -p checkpoints/rscore_synthetic
+python baseline/run_glace.py \
+  --data data/synthetic_rscore_scene.npz \
+  --output-dir checkpoints/rscore_synthetic \
+  --steps "${RSCORE_STEPS:-2500}" \
+  --batch-size "${RSCORE_BATCH_SIZE:-4096}" \
+  --width "${RSCORE_WIDTH:-192}"
+
+bash scripts/evaluate.sh checkpoints/rscore_synthetic

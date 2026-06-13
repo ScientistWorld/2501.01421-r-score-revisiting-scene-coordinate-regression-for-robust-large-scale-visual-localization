@@ -1,0 +1,122 @@
+{
+  "experiments": {
+    "aachen_day_night": {
+      "description": "Paper's main Aachen Day-Night benchmark, reporting localization accuracy at three thresholds and map size.",
+      "weight": 0.44,
+      "primary_metric": "night_acc_0_25m_2deg",
+      "metrics": {
+        "day_acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 0.5},
+        "day_acc_0_5m_5deg": {"higher_is_better": true, "coefficient": 0.25},
+        "day_acc_5m_10deg": {"higher_is_better": true, "coefficient": 0.1},
+        "night_acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 1.0},
+        "night_acc_0_5m_5deg": {"higher_is_better": true, "coefficient": 0.5},
+        "night_acc_5m_10deg": {"higher_is_better": true, "coefficient": 0.25},
+        "map_size_mb": {"higher_is_better": false, "coefficient": -0.2}
+      },
+      "results": {
+        "glace": {
+          "type": "baseline",
+          "day_acc_0_25m_2deg": 8.6,
+          "day_acc_0_5m_5deg": 20.8,
+          "day_acc_5m_10deg": 64.0,
+          "night_acc_0_25m_2deg": 1.0,
+          "night_acc_0_5m_5deg": 1.0,
+          "night_acc_5m_10deg": 17.3,
+          "map_size_mb": 27.0
+        },
+        "rscore_dedode_depth": {
+          "type": "proposed",
+          "day_acc_0_25m_2deg": 74.8,
+          "day_acc_0_5m_5deg": 86.9,
+          "day_acc_5m_10deg": 96.4,
+          "night_acc_0_25m_2deg": 64.3,
+          "night_acc_0_5m_5deg": 89.8,
+          "night_acc_5m_10deg": 96.9,
+          "map_size_mb": 47.0
+        },
+        "rscore_dedode_no_depth": {
+          "type": "proposed",
+          "day_acc_0_25m_2deg": 79.0,
+          "day_acc_0_5m_5deg": 88.5,
+          "day_acc_5m_10deg": 96.4,
+          "night_acc_0_25m_2deg": 66.3,
+          "night_acc_0_5m_5deg": 89.8,
+          "night_acc_5m_10deg": 96.9,
+          "map_size_mb": 47.0
+        }
+      }
+    },
+    "hyundai_test": {
+      "description": "Paper's Hyundai Department Store test benchmark at indoor localization thresholds with map-size constraints.",
+      "weight": 0.25,
+      "primary_metric": "b1_acc_0_25m_2deg",
+      "metrics": {
+        "floor1_acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 0.5},
+        "floor4_acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 0.5},
+        "b1_acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 1.0},
+        "map_size_mb": {"higher_is_better": false, "coefficient": -0.2}
+      },
+      "results": {
+        "glace": {
+          "type": "baseline",
+          "floor1_acc_0_25m_2deg": 21.3,
+          "floor4_acc_0_25m_2deg": 29.8,
+          "b1_acc_0_25m_2deg": 4.4,
+          "map_size_mb": 42.0
+        },
+        "rscore_dedode_no_depth": {
+          "type": "proposed",
+          "floor1_acc_0_25m_2deg": 83.3,
+          "floor4_acc_0_25m_2deg": 89.3,
+          "b1_acc_0_25m_2deg": 77.6,
+          "map_size_mb": 130.0
+        }
+      }
+    },
+    "global_encoding_ablation": {
+      "description": "Paper's Dept. 1F validation ablation isolating global disambiguation components.",
+      "weight": 0.15,
+      "primary_metric": "acc_0_25m_2deg",
+      "metrics": {
+        "acc_0_1m_1deg": {"higher_is_better": true, "coefficient": 0.5},
+        "acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 1.0},
+        "acc_1m_5deg": {"higher_is_better": true, "coefficient": 0.25}
+      },
+      "results": {
+        "r2former_gaussian": {"type": "baseline", "acc_0_1m_1deg": 34.1, "acc_0_25m_2deg": 60.1, "acc_1m_5deg": 78.3},
+        "multi_hypotheses": {"type": "proposed", "acc_0_1m_1deg": 42.1, "acc_0_25m_2deg": 74.5, "acc_1m_5deg": 92.2},
+        "covis_augmentation": {"type": "proposed", "acc_0_1m_1deg": 62.0, "acc_0_25m_2deg": 83.8, "acc_1m_5deg": 94.8},
+        "covis_encoding": {"type": "proposed", "acc_0_1m_1deg": 72.3, "acc_0_25m_2deg": 88.7, "acc_1m_5deg": 95.5}
+      }
+    },
+    "supervision_ablation": {
+      "description": "Paper's validation ablation comparing original reprojection supervision with adjusted and depth-supervised variants.",
+      "weight": 0.15,
+      "primary_metric": "floor1_acc_0_25m_2deg",
+      "metrics": {
+        "floor1_acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 1.0},
+        "floor4_acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 0.7}
+      },
+      "results": {
+        "original": {"type": "baseline", "floor1_acc_0_25m_2deg": 82.2, "floor4_acc_0_25m_2deg": 82.2},
+        "adjusted": {"type": "proposed", "floor1_acc_0_25m_2deg": 86.6, "floor4_acc_0_25m_2deg": 84.2},
+        "depth": {"type": "proposed", "floor1_acc_0_25m_2deg": 88.1, "floor4_acc_0_25m_2deg": 84.9}
+      }
+    },
+    "synthetic_visual_localization": {
+      "description": "Scaled reproduction benchmark using the same threshold family as Aachen Night; paper values are included as reference targets for the reproduced baseline and method.",
+      "weight": 0.01,
+      "primary_metric": "acc_0_25m_2deg",
+      "metrics": {
+        "acc_0_25m_2deg": {"higher_is_better": true, "coefficient": 1.0},
+        "acc_0_5m_5deg": {"higher_is_better": true, "coefficient": 0.5},
+        "acc_5m_10deg": {"higher_is_better": true, "coefficient": 0.25},
+        "map_size_mb": {"higher_is_better": false, "coefficient": -0.1}
+      },
+      "results": {
+        "glace": {"type": "baseline", "acc_0_25m_2deg": 1.0, "acc_0_5m_5deg": 1.0, "acc_5m_10deg": 17.3, "map_size_mb": 27.0},
+        "rscore": {"type": "proposed", "acc_0_25m_2deg": 64.3, "acc_0_5m_5deg": 89.8, "acc_5m_10deg": 96.9, "map_size_mb": 47.0}
+      }
+    }
+  }
+}
