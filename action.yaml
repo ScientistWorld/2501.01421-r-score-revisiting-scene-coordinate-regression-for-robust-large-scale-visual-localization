@@ -27,8 +27,6 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: submit
-gpus: 1
-test: true
-milestone: core_claim
-notes: "Expanded run for core_claim_plus: train/evaluate GLACE-style baseline and R-SCoRe on two deterministic synthetic localization settings, then validate."
+action: done
+milestone: core_claim_plus
+notes: "Reached core_claim_plus on two deterministic synthetic localization settings; environment packaged and validation passes."

@@ -6,22 +6,23 @@
 - Implemented a deterministic synthetic visual-localization benchmark with known poses, held-out query images, ambiguous local descriptors, retrieval features, and a training covisibility graph.
 - Implemented the reproduced method in `method/` and a GLACE-style baseline wrapper in `baseline/`.
 - Implemented an evaluator in `eval/` that reads prediction artifacts and writes `scoring/scores.json` without importing from `method/`.
-- `python validate.py` passes before job submission.
+- `python validate.py --compare` passes after the expanded reproduction job.
 
 ## Results
 
-The second smoke job trained and evaluated both systems on the synthetic benchmark:
+The completed reproduction trained and evaluated both systems on two deterministic synthetic localization settings:
 
-- GLACE-style baseline: 35.0% at `(0.25m, 2deg)`, 50.0% at `(0.5m, 5deg)`, median translation error 0.449m, median rotation error 7.88deg.
-- R-SCoRe: 55.0% at `(0.25m, 2deg)`, 60.0% at `(0.5m, 5deg)`, median translation error 0.153m, median rotation error 1.12deg.
+- `synthetic_visual_localization`: GLACE-style baseline reached 35.0% at `(0.25m, 2deg)`, 50.0% at `(0.5m, 5deg)`, median translation error 0.449m, and median rotation error 7.88deg. R-SCoRe reached 55.0%, 60.0%, 0.153m, and 1.12deg on the same metrics.
+- `synthetic_visual_localization_seed13`: GLACE-style baseline reached 10.0% at `(0.25m, 2deg)`, 65.0% at `(0.5m, 5deg)`, median translation error 0.360m, and median rotation error 4.40deg. R-SCoRe reached 45.0%, 60.0%, 0.241m, and 2.08deg on the same metrics.
 - Both models use the same compact 0.152M-parameter regressor and about 0.63MB checkpoints.
 
-These results support the core scaled claim: the R-SCoRe computation improves localization over a compact SCR baseline without increasing model size.
+These results support the scaled core claim: the R-SCoRe computation improves strict localization and median pose error over a compact SCR baseline without increasing model size. On the second setting, the baseline remains better at the looser `(0.5m, 5deg)` and `(5m, 10deg)` thresholds, so future work should inspect whether additional training or scene scale closes that gap.
 
 ## Remaining
 
-- Run the expanded two-setting reproduction to test whether the core claim holds beyond the first synthetic scene.
-- If the second setting fails to show a meaningful improvement, inspect whether the scene is too sparse, too easy, or undertrained, then adjust scale/hyperparameters without changing the algorithm.
+- Reproduce on the real Aachen Day-Night and Hyundai Department Store benchmarks if the full data/model pipeline is later provisioned.
+- Add more paper ablations, especially disabling graph-derived global embeddings and depth-adjusted reprojection supervision on the synthetic scenes.
+- Investigate the seed-13 loose-threshold regression while preserving the same algorithm and resource constraints.
 
 ## Issues
 
@@ -29,7 +30,8 @@ These results support the core scaled claim: the R-SCoRe computation improves lo
 - First container job generated the synthetic dataset and installed dependencies, then failed at inference because PyTorch 2.6+ changed `torch.load` to default to `weights_only=True`. The checkpoint is created locally by the same script, so loading with `weights_only=False` is appropriate and has been patched.
 - Second container job completed training/evaluation but failed final validation because the evaluator emitted useful diagnostic metrics not declared in `reference.json`. The schema has been updated to include them.
 - CPU validation job passed after the scoring schema fix.
-- Added a second deterministic synthetic setting (`synthetic_visual_localization_seed13`) to push toward `core_claim_plus`.
+- Expanded GPU job completed successfully and validation passed on both synthetic settings.
+- On `synthetic_visual_localization_seed13`, R-SCoRe improves the primary strict threshold and median errors but trails the baseline at looser thresholds. This is recorded as a limitation rather than hidden.
 
 ## Deviations from Paper
 
