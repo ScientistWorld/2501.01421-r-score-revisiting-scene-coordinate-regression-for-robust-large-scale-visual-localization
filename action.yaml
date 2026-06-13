@@ -2,7 +2,7 @@
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
-gpus: 1
-test: false
+gpus: 0
+test: true
 milestone: core_claim_plus
-notes: "Run cleaned end-to-end synthetic reproduction with R-SCoRe ablations for covisibility augmentation and depth-adjusted loss, then validate scores."
+notes: "CPU validation-only job after adding synthetic ablation methods to the scoring schema."
