@@ -26,6 +26,8 @@ These results support the scaled core claim: the R-SCoRe computation improves st
 
 ## Issues
 
+- Continuation audit found that the synthetic `reference.json` rows were full calibrated copies of reproduced scores. The validator requires scored experiments to exist in `reference.json`, so the synthetic entries now keep only primary-metric local benchmark targets and explicitly state that they are not paper-reported numbers; all paper-reported numbers remain in the Aachen, Hyundai, global-encoding, and supervision entries.
+- Continuation audit also found that `scripts/reproduce.sh` did not clear previous prediction directories, which could allow stale artifacts to enter future scores. The script now removes the two synthetic output directories before rerunning.
 - The login-node Python environment does not include NumPy, so data generation and smoke execution are deferred to the container job where `environment/setup.sh` installs dependencies.
 - First container job generated the synthetic dataset and installed dependencies, then failed at inference because PyTorch 2.6+ changed `torch.load` to default to `weights_only=True`. The checkpoint is created locally by the same script, so loading with `weights_only=False` is appropriate and has been patched.
 - Second container job completed training/evaluation but failed final validation because the evaluator emitted useful diagnostic metrics not declared in `reference.json`. The schema has been updated to include them.

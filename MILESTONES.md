@@ -20,5 +20,9 @@
 - Reproduced the core claim on a second deterministic synthetic scene seed.
 - Added ablation variants for covisibility augmentation and depth-adjusted reprojection supervision for the next job.
 
+### [2026-06-13 20:05] - core_claim_plus
+- Audited the continuation workspace and confirmed that the implemented computation follows the R-SCoRe SCR pipeline rather than a surrogate pose regressor.
+- Fixed scoring metadata so synthetic reference rows are documented as local benchmark targets rather than paper-reported values, and made reproduction scripts clear stale output artifacts before reruns.
+
 ## Stop Justification
 - Not stopped. The next submitted job expands the reproduction toward secondary claims.

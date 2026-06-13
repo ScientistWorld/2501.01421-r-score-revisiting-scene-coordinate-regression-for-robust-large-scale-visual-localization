@@ -21,6 +21,7 @@ cd /home/user
 bash scripts/download.sh
 
 rm -f scoring/scores.json
+rm -rf checkpoints/rscore_synthetic checkpoints/rscore_synthetic_seed13
 
 export RSCORE_STEPS="${RSCORE_STEPS:-2200}"
 export RSCORE_BATCH_SIZE="${RSCORE_BATCH_SIZE:-4096}"
