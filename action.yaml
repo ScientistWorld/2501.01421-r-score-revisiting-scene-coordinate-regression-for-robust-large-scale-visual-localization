@@ -31,4 +31,4 @@ action: submit
 gpus: 1
 test: true
 milestone: none
-notes: "Smoke-test the packaged R-SCoRe reproduction: generate synthetic data, train GLACE-style baseline and R-SCoRe, evaluate outputs, and run validation."
+notes: "Retry smoke test after fixing PyTorch checkpoint loading: train/evaluate GLACE-style baseline and R-SCoRe, then run validation."

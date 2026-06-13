@@ -20,6 +20,7 @@ No reproduced scores are available yet. The next submitted job runs `scripts/rep
 ## Issues
 
 - The login-node Python environment does not include NumPy, so data generation and smoke execution are deferred to the container job where `environment/setup.sh` installs dependencies.
+- First container job generated the synthetic dataset and installed dependencies, then failed at inference because PyTorch 2.6+ changed `torch.load` to default to `weights_only=True`. The checkpoint is created locally by the same script, so loading with `weights_only=False` is appropriate and has been patched.
 
 ## Deviations from Paper
 

@@ -142,7 +142,10 @@ def pose_error(r_est: np.ndarray, t_est: np.ndarray, r_gt: np.ndarray, t_gt: np.
 
 def infer(args: argparse.Namespace, ckpt: Path) -> None:
     data = np.load(args.data)
-    state = torch.load(ckpt, map_location="cpu")
+    # The checkpoint is produced locally by this script and contains numpy
+    # metadata in addition to tensors. PyTorch 2.6+ defaults to
+    # weights_only=True, which rejects that metadata.
+    state = torch.load(ckpt, map_location="cpu", weights_only=False)
     model = RScoreMLP(data["train_obs_local"].shape[1], state["global"].shape[1], args.width)
     model.load_state_dict(state["model"])
     model.eval()
