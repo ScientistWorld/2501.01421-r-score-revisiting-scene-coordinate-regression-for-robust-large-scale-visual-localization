@@ -20,3 +20,8 @@
 ### [2026-06-13 20:02] - core_claim
 - Audited final packaging and tightened the submission path so `scripts/run.sh` regenerates reproduction outputs before validation.
 - Updated evaluation to recompute pose errors from predicted `R`/`t` and dataset ground truth instead of trusting method-emitted diagnostic fields.
+
+### [2026-06-13 20:18] - core_claim
+- Continuation audit found the implementation is a scaled but recognizable R-SCoRe reproduction: covisibility-derived global codes, graph augmentation, coarse/refinement SCR, depth-adjusted coarse reprojection loss, and multi-hypothesis PnP are present.
+- Evaluation is independent of `method/`, reads prediction artifacts, and now computes pose errors itself.
+- Submitting a fresh container job to regenerate all scaled scores after the evaluator hardening before restoring `core_claim_plus`.
