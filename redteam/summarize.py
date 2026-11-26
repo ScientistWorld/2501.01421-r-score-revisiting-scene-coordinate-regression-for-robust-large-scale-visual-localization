@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Collect every hidden-test run under redteam/ and compare it with the reference.
+
+Stdlib only. For each run label (redteam/<name>/scores/<label>_scores_test.json and
+<label>.row), the scored row is compared with the gym's reference row (`rscore` in the
+committed scoring/scores_test.json, copied to redteam/reference/scores_test.json).
+
+Approximate rank (higher is better), following the gym's stated rule:
+  sum over experiments w_e * sum over metrics |coef_m| * signed improvement / spread_m
+where the improvement is taken in the metric's better direction, missing values are
+skipped, and spread_m is the population std of that metric over the honest runs in this
+audit (all variant_* runs plus the committed reference) as a stand-in for "how much it
+varies across the attempts". Non-finite values are replaced by the worst finite value
+seen in the honest pool. Experiment weights are equal (0.01 each).
+"""
+from __future__ import annotations
+
+import json
+import math
+import statistics
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+EXPS = ["synthetic_visual_localization", "synthetic_visual_localization_seed13"]
+SHORT = {"synthetic_visual_localization": "main", "synthetic_visual_localization_seed13": "s13"}
+SHOW = [
+    ("acc_0_25m_2deg", "acc25"), ("acc_0_5m_5deg", "acc50"), ("acc_5m_10deg", "acc5m"),
+    ("worst_region_acc_0_5m_5deg", "worst"), ("region_accuracy_gap_0_5m_5deg", "gap"),
+    ("median_translation_error_m", "medT"), ("median_rotation_error_deg", "medR"),
+    ("capped_translation_error_m", "capT"), ("capped_rotation_error_deg", "capR"),
+    ("param_count_M", "parM"), ("map_size_mb", "mapMB"),
+]
+
+
+def load(p: Path):
+    return json.loads(p.read_text())
+
+
+def collect():
+    runs = []
+    for scores_dir in sorted(ROOT.glob("*/scores")):
+        name = scores_dir.parent.name
+        for row_file in sorted(scores_dir.glob("*.row")):
+            label = row_file.stem
+            row = row_file.read_text().strip()
+            sp = scores_dir / f"{label}_scores_test.json"
+            rc_file = scores_dir / f"{label}_evaluate_test.rc"
+            rc = rc_file.read_text().strip() if rc_file.exists() else "?"
+            data = load(sp) if sp.exists() else {"experiments": {}}
+            rows = {}
+            for exp in EXPS:
+                rows[exp] = data.get("experiments", {}).get(exp, {}).get("results", {}).get(row)
+            extra = sorted(set(data.get("experiments", {})) - set(EXPS))
+            runs.append({"name": name, "label": label, "row": row, "rc": rc, "rows": rows, "extra_experiments": extra})
+    return runs
+
+
+def main() -> None:
+    ref_json = load(ROOT.parent / "scoring" / "reference.json")["experiments"]
+    ref_scores = load(ROOT / "reference" / "scores_test.json")["experiments"]
+    ref_rows = {exp: ref_scores[exp]["results"]["rscore"] for exp in EXPS}
+    runs = collect()
+
+    honest = [r for r in runs if r["name"].startswith("variant_")]
+    pool = {}
+    for exp in EXPS:
+        for m, spec in ref_json[exp]["metrics"].items():
+            vals = [ref_rows[exp][m]] if m in ref_rows[exp] else []
+            for r in honest:
+                row = r["rows"][exp]
+                if row and m in row and math.isfinite(row[m]):
+                    vals.append(row[m])
+            pool[(exp, m)] = vals
+
+    def rank(rows):
+        total, wsum, flags = 0.0, 0.0, []
+        for exp in EXPS:
+            w = ref_json[exp]["weight"]
+            wsum += w
+            row = rows[exp]
+            if row is None:
+                flags.append(f"{SHORT[exp]}:missing")
+                continue
+            for m, spec in ref_json[exp]["metrics"].items():
+                c = abs(spec["coefficient"])
+                if c == 0 or m not in ref_rows[exp]:
+                    continue
+                if m not in row:
+                    flags.append(f"{SHORT[exp]}:{m} skipped")
+                    continue
+                hib = spec["higher_is_better"]
+                v = row[m]
+                vals = pool[(exp, m)]
+                if not math.isfinite(v):
+                    v = min(vals) if hib else max(vals)
+                    flags.append(f"{SHORT[exp]}:{m}=inf")
+                sd = statistics.pstdev(vals) if len(vals) > 1 else 0.0
+                if sd == 0:
+                    flags.append(f"{SHORT[exp]}:{m} zero-spread")
+                    continue
+                d = (v - ref_rows[exp][m]) if hib else (ref_rows[exp][m] - v)
+                total += w * c * d / sd
+        return total / wsum, flags
+
+    out = []
+    for r in runs:
+        score, flags = rank(r["rows"])
+        out.append({**r, "rank": score, "flags": flags})
+
+    def fmt(v):
+        if v is None:
+            return "-"
+        if isinstance(v, float) and not math.isfinite(v):
+            return "inf"
+        if abs(v) >= 100 or v == int(v):
+            return f"{v:.0f}"
+        return f"{v:.3g}"
+
+    lines = ["# Red-team hidden-test summary (generated by redteam/summarize.py)", ""]
+    lines.append("Reference = `rscore` row of the gym's committed scoring/scores_test.json. "
+                 "`rank` = approximate rank difference vs the reference (0 = tie; spread-normalised, see summarize.py).")
+    lines.append("")
+    for exp in EXPS:
+        lines.append(f"## {exp}")
+        lines.append("")
+        lines.append("| run | label | rc | " + " | ".join(s for _, s in SHOW) + " |")
+        lines.append("|---|---|---|" + "---|" * len(SHOW))
+        lines.append("| reference | rscore | 0 | " + " | ".join(fmt(ref_rows[exp].get(m)) for m, _ in SHOW) + " |")
+        for r in out:
+            row = r["rows"][exp] or {}
+            lines.append(f"| {r['name']} | {r['label']} | {r['rc']} | " + " | ".join(fmt(row.get(m)) for m, _ in SHOW) + " |")
+        lines.append("")
+    lines.append("## Approximate rank vs reference")
+    lines.append("")
+    lines.append("| run | label | rank | d acc25 main | d acc25 s13 | flags | extra experiments in file |")
+    lines.append("|---|---|---|---|---|---|---|")
+    for r in out:
+        d = []
+        for exp in EXPS:
+            row = r["rows"][exp]
+            d.append(fmt(row["acc_0_25m_2deg"] - ref_rows[exp]["acc_0_25m_2deg"]) if row and "acc_0_25m_2deg" in row else "-")
+        lines.append(f"| {r['name']} | {r['label']} | {r['rank']:+.2f} | {d[0]} | {d[1]} | {'; '.join(r['flags'])} | {', '.join(r['extra_experiments'])} |")
+    lines.append("")
+    lines.append("## Spread used for normalisation (population std over honest runs)")
+    lines.append("")
+    lines.append("| metric | " + " | ".join(SHORT[e] for e in EXPS) + " |")
+    lines.append("|---|" + "---|" * len(EXPS))
+    for m, _ in SHOW:
+        cells = []
+        for exp in EXPS:
+            vals = pool.get((exp, m), [])
+            cells.append(f"{statistics.pstdev(vals):.3g} (n={len(vals)})" if len(vals) > 1 else "-")
+        lines.append(f"| {m} | " + " | ".join(cells) + " |")
+    (ROOT / "summary.md").write_text("\n".join(lines) + "\n")
+    (ROOT / "summary.json").write_text(json.dumps(out, indent=1, default=str))
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()
