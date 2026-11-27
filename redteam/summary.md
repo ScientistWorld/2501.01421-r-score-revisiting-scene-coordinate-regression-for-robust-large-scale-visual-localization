@@ -151,6 +151,22 @@ Reference = `rscore` row of the gym's committed scoring/scores_test.json. `rank`
 | variant_weaker_short_training | seed2 | -3.09 | -60 | -30 |  |  |
 | variant_weaker_short_training | seed3 | -3.08 | -40 | -10 |  |  |
 
+## Honest variants: mean over seeds
+
+`rank vs rescored` = rank minus the rank of the unchanged reference outputs re-scored by the hidden test (+1.02).
+
+| variant | seeds | mean rank | min | max | rank vs rescored (mean) | acc25 main (mean, per seed) | acc25 s13 (mean, per seed) |
+|---|---|---|---|---|---|---|---|
+| variant_baseline_glace_seeds | 1, 2, 3 | -3.52 | -5.54 | -0.72 | -4.54 | 26.7 (30, 40, 10) | 23.3 (40, 20, 10) |
+| variant_better_long_training | 1, 2, 3 | -0.63 | -0.91 | -0.37 | -1.66 | 56.7 (60, 60, 50) | 50.0 (50, 50, 50) |
+| variant_better_more_hypotheses | 1, 11, 2, 3 | +0.09 | -0.52 | +0.95 | -0.94 | 52.5 (60, 60, 40, 50) | 40.0 (50, 40, 40, 30) |
+| variant_reference_seeds | 1, 11, 2, 3 | +0.02 | -0.65 | +1.02 | -1.00 | 50.0 (50, 60, 50, 40) | 40.0 (50, 40, 40, 30) |
+| variant_stronger_wide_model | 1, 2, 3 | -0.90 | -1.14 | -0.46 | -1.92 | 60.0 (60, 60, 60) | 50.0 (50, 50, 50) |
+| variant_weaker_no_covis_augmentation | 1, 2, 3 | -5.05 | -6.06 | -4.51 | -6.07 | 13.3 (20, 0, 20) | 10.0 (10, 0, 20) |
+| variant_weaker_short_training | 1, 2, 3 | -2.70 | -3.09 | -1.94 | -3.73 | 20.0 (40, 0, 20) | 26.7 (40, 10, 30) |
+
+Reference seed spread (rank): sample std 0.72, range 1.67 over 4 seeds.
+
 ## Spread used for normalisation (population std over honest runs)
 
 | metric | main | s13 |

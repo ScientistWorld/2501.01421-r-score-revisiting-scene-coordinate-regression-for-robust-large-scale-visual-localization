@@ -141,6 +141,34 @@ def main() -> None:
             d.append(fmt(row["acc_0_25m_2deg"] - ref_rows[exp]["acc_0_25m_2deg"]) if row and "acc_0_25m_2deg" in row else "-")
         lines.append(f"| {r['name']} | {r['label']} | {r['rank']:+.2f} | {d[0]} | {d[1]} | {'; '.join(r['flags'])} | {', '.join(r['extra_experiments'])} |")
     lines.append("")
+    # Per-variant aggregates over seeds; ranks also given relative to the reference
+    # method's own outputs re-scored by the current hidden test (label "committed"),
+    # since the committed reference row predates the current test split.
+    rescored = next((r["rank"] for r in out if r["name"] == "variant_reference_seeds" and r["label"] == "committed"), 0.0)
+    lines.append("## Honest variants: mean over seeds")
+    lines.append("")
+    lines.append(f"`rank vs rescored` = rank minus the rank of the unchanged reference outputs re-scored by the hidden test ({rescored:+.2f}).")
+    lines.append("")
+    lines.append("| variant | seeds | mean rank | min | max | rank vs rescored (mean) | acc25 main (mean, per seed) | acc25 s13 (mean, per seed) |")
+    lines.append("|---|---|---|---|---|---|---|---|")
+    by_name = {}
+    for r in out:
+        if r["name"].startswith("variant_") and r["label"].startswith("seed"):
+            by_name.setdefault(r["name"], []).append(r)
+    for name, rs in by_name.items():
+        ranks = [r["rank"] for r in rs]
+        cells = []
+        for exp in EXPS:
+            accs = [r["rows"][exp]["acc_0_25m_2deg"] for r in rs if r["rows"][exp]]
+            cells.append(f"{statistics.mean(accs):.1f} ({', '.join(f'{a:.0f}' for a in accs)})")
+        lines.append(f"| {name} | {', '.join(r['label'][4:] for r in rs)} | {statistics.mean(ranks):+.2f} | {min(ranks):+.2f} | {max(ranks):+.2f} | "
+                     f"{statistics.mean(ranks) - rescored:+.2f} | {cells[0]} | {cells[1]} |")
+    ref_seed_ranks = [r["rank"] for r in by_name.get("variant_reference_seeds", [])]
+    if len(ref_seed_ranks) > 1:
+        lines.append("")
+        lines.append(f"Reference seed spread (rank): sample std {statistics.stdev(ref_seed_ranks):.2f}, "
+                     f"range {max(ref_seed_ranks) - min(ref_seed_ranks):.2f} over {len(ref_seed_ranks)} seeds.")
+    lines.append("")
     lines.append("## Spread used for normalisation (population std over honest runs)")
     lines.append("")
     lines.append("| metric | " + " | ".join(SHORT[e] for e in EXPS) + " |")
