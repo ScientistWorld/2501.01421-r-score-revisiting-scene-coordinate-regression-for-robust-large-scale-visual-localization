@@ -1,0 +1,13 @@
+[committed] hidden test exit code 0
+[variant_reference_seeds] main seed11 trained in 97s
+[variant_reference_seeds] s13 seed11 trained in 76s
+[variant_reference_seeds] main seed1 trained in 80s
+[variant_reference_seeds] s13 seed1 trained in 71s
+[variant_reference_seeds] main seed2 trained in 71s
+[variant_reference_seeds] s13 seed2 trained in 72s
+[variant_reference_seeds] main seed3 trained in 70s
+[variant_reference_seeds] s13 seed3 trained in 74s
+[seed11] hidden test exit code 0
+[seed1] hidden test exit code 0
+[seed2] hidden test exit code 0
+[seed3] hidden test exit code 0

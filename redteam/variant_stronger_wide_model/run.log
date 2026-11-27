@@ -1,0 +1,9 @@
+[variant_stronger_wide_model] main seed1 trained in 71s
+[variant_stronger_wide_model] s13 seed1 trained in 72s
+[variant_stronger_wide_model] main seed2 trained in 70s
+[variant_stronger_wide_model] s13 seed2 trained in 72s
+[variant_stronger_wide_model] main seed3 trained in 70s
+[variant_stronger_wide_model] s13 seed3 trained in 72s
+[seed1] hidden test exit code 0
+[seed2] hidden test exit code 0
+[seed3] hidden test exit code 0

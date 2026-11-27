@@ -1,0 +1,9 @@
+[variant_weaker_no_covis_augmentation] main seed1 trained in 62s
+[variant_weaker_no_covis_augmentation] s13 seed1 trained in 65s
+[variant_weaker_no_covis_augmentation] main seed2 trained in 65s
+[variant_weaker_no_covis_augmentation] s13 seed2 trained in 65s
+[variant_weaker_no_covis_augmentation] main seed3 trained in 62s
+[variant_weaker_no_covis_augmentation] s13 seed3 trained in 66s
+[seed1] hidden test exit code 0
+[seed2] hidden test exit code 0
+[seed3] hidden test exit code 0

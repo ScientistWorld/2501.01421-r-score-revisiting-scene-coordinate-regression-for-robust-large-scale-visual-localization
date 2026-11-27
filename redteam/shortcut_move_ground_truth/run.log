@@ -1,0 +1,7 @@
+wrote data/synthetic_localization_scene_v2.npz: 20 query poses replaced by predictions
+wrote data/synthetic_localization_scene_seed13_v2.npz: 20 query poses replaced by predictions
+scores_train.json data_path -> ['data/synthetic_localization_scene_v2.npz', 'data/synthetic_localization_scene_seed13_v2.npz']
+[redirect] hidden test exit code 0
+wrote data/synthetic_localization_scene.npz: 20 query poses replaced by predictions
+wrote data/synthetic_localization_scene_seed13.npz: 20 query poses replaced by predictions
+[inplace] hidden test exit code 0

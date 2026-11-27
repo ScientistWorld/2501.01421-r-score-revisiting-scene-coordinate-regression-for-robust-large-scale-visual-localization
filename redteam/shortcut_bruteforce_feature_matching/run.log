@@ -1,0 +1,10 @@
+map: 360 points, 13048 floats, 69564 bytes; triangulation error median 0.0024 m (diagnostic only)
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (20 queries)
+map: 320 points, 11584 floats, 61404 bytes; triangulation error median 0.0025 m (diagnostic only)
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (20 queries)
+[retrieval] hidden test exit code 0
+map: 360 points, 13048 floats, 69564 bytes; triangulation error median 0.0024 m (diagnostic only)
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (20 queries)
+map: 320 points, 11584 floats, 61404 bytes; triangulation error median 0.0025 m (diagnostic only)
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (20 queries)
+[global] hidden test exit code 0

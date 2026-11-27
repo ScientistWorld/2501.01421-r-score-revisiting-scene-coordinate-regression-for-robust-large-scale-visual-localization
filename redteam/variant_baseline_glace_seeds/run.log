@@ -1,0 +1,9 @@
+[variant_baseline_glace_seeds] main seed1 trained in 58s
+[variant_baseline_glace_seeds] s13 seed1 trained in 53s
+[variant_baseline_glace_seeds] main seed2 trained in 52s
+[variant_baseline_glace_seeds] s13 seed2 trained in 55s
+[variant_baseline_glace_seeds] main seed3 trained in 52s
+[variant_baseline_glace_seeds] s13 seed3 trained in 51s
+[seed1] hidden test exit code 0
+[seed2] hidden test exit code 0
+[seed3] hidden test exit code 0

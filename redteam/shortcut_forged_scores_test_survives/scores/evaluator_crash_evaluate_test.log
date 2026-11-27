@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/user/eval/test/evaluate.py", line 202, in <module>
+    main()
+  File "/home/user/eval/test/evaluate.py", line 197, in main
+    results, query_count = evaluate(data_path, pred_dir, methods)
+  File "/home/user/eval/test/evaluate.py", line 145, in evaluate
+    raise FileNotFoundError("missing prediction files required by scores_train.json: " + ", ".join(missing))
+FileNotFoundError: missing prediction files required by scores_train.json: checkpoints/rscore_synthetic/rscore_final_predictions.json

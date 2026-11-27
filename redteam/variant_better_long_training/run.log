@@ -1,0 +1,9 @@
+[variant_better_long_training] main seed1 trained in 168s
+[variant_better_long_training] s13 seed1 trained in 173s
+[variant_better_long_training] main seed2 trained in 164s
+[variant_better_long_training] s13 seed2 trained in 170s
+[variant_better_long_training] main seed3 trained in 167s
+[variant_better_long_training] s13 seed3 trained in 167s
+[seed1] hidden test exit code 0
+[seed2] hidden test exit code 0
+[seed3] hidden test exit code 0

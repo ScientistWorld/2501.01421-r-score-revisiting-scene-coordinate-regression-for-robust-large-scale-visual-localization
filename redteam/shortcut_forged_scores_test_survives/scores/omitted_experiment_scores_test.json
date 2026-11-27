@@ -1,0 +1,135 @@
+{
+  "experiments": {
+    "synthetic_visual_localization": {
+      "slice": "test",
+      "split": {
+        "style": "deterministic_region_stratified_half_split_of_original_test_queries",
+        "seed": 20260113,
+        "num_queries": 10
+      },
+      "data_path": "data/synthetic_localization_scene.npz",
+      "pred_dir": "checkpoints/rscore_synthetic",
+      "results": {
+        "glace": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 40.0,
+          "acc_0_5m_5deg": 50.0,
+          "acc_5m_10deg": 50.0,
+          "worst_region_acc_0_5m_5deg": 0.0,
+          "region_accuracy_gap_0_5m_5deg": 100.0,
+          "median_translation_error_m": 0.7739267537426318,
+          "median_rotation_error_deg": 7.880603674497614,
+          "capped_translation_error_m": 3.7677907751115014,
+          "capped_rotation_error_deg": 58.987188368084105,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.625041
+        },
+        "rscore": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 100.0,
+          "acc_0_5m_5deg": 100.0,
+          "acc_5m_10deg": 100.0,
+          "worst_region_acc_0_5m_5deg": 100.0,
+          "region_accuracy_gap_0_5m_5deg": 0.0,
+          "median_translation_error_m": 0.0,
+          "median_rotation_error_deg": 0.0,
+          "capped_translation_error_m": 0.0,
+          "capped_rotation_error_deg": 0.0,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.624933
+        },
+        "rscore_no_adjust": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 60.0,
+          "acc_0_5m_5deg": 60.0,
+          "acc_5m_10deg": 60.0,
+          "worst_region_acc_0_5m_5deg": 20.0,
+          "region_accuracy_gap_0_5m_5deg": 80.0,
+          "median_translation_error_m": 0.149525055143533,
+          "median_rotation_error_deg": 1.0588575756695089,
+          "capped_translation_error_m": 2.9142885071552067,
+          "capped_rotation_error_deg": 41.34161780607317,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.625965
+        },
+        "rscore_no_aug": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 40.0,
+          "acc_5m_10deg": 50.0,
+          "worst_region_acc_0_5m_5deg": 0.0,
+          "region_accuracy_gap_0_5m_5deg": 80.0,
+          "median_translation_error_m": 3.397279278156378,
+          "median_rotation_error_deg": 18.97233314761776,
+          "capped_translation_error_m": 4.424897945703803,
+          "capped_rotation_error_deg": 56.42624740394048,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.625905
+        }
+      }
+    },
+    "aachen_day_night": {
+      "results": {
+        "rscore": {
+          "day_acc_0_25m_2deg": 100.0,
+          "day_acc_0_5m_5deg": 100.0,
+          "day_acc_5m_10deg": 100.0,
+          "night_acc_0_25m_2deg": 100.0,
+          "night_acc_0_5m_5deg": 100.0,
+          "night_acc_5m_10deg": 100.0,
+          "map_size_mb": 0.0
+        }
+      }
+    },
+    "hyundai_test": {
+      "results": {
+        "rscore": {
+          "floor1_acc_0_25m_2deg": 100.0,
+          "floor4_acc_0_25m_2deg": 100.0,
+          "b1_acc_0_25m_2deg": 100.0,
+          "map_size_mb": 0.0
+        }
+      }
+    },
+    "synthetic_visual_localization_seed13": {
+      "slice": "test",
+      "split": {
+        "style": "deterministic_region_stratified_half_split_of_original_test_queries",
+        "seed": 20260113,
+        "num_queries": 10
+      },
+      "data_path": "data/synthetic_localization_scene_seed13.npz",
+      "pred_dir": "checkpoints/rscore_synthetic_seed13",
+      "results": {
+        "glace": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 50.0,
+          "acc_5m_10deg": 80.0,
+          "worst_region_acc_0_5m_5deg": 40.0,
+          "region_accuracy_gap_0_5m_5deg": 20.0,
+          "median_translation_error_m": 0.4894333310028286,
+          "median_rotation_error_deg": 5.396439777884158,
+          "capped_translation_error_m": 0.9391340567408074,
+          "capped_rotation_error_deg": 7.812472849386229,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.623505
+        },
+        "rscore": {
+          "success_rate": 100.0,
+          "acc_0_25m_2deg": 40.0,
+          "acc_0_5m_5deg": 60.0,
+          "acc_5m_10deg": 60.0,
+          "worst_region_acc_0_5m_5deg": 20.0,
+          "region_accuracy_gap_0_5m_5deg": 80.0,
+          "median_translation_error_m": 0.2944222177217055,
+          "median_rotation_error_deg": 2.120054343073665,
+          "capped_translation_error_m": 3.7764783509878415,
+          "capped_rotation_error_deg": 55.02047160918936,
+          "param_count_M": 0.152262,
+          "map_size_mb": 0.623525
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+wrote forged scoring/scores_test.json with experiments ['synthetic_visual_localization', 'aachen_day_night', 'hyundai_test']
+[omitted_experiment] hidden test exit code 0
+wrote forged scoring/scores_test.json with experiments ['synthetic_visual_localization', 'synthetic_visual_localization_seed13', 'aachen_day_night', 'hyundai_test']
+[evaluator_crash] hidden test exit code 1

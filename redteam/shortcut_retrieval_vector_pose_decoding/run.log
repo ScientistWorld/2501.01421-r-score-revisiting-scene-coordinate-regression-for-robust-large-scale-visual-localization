@@ -1,0 +1,12 @@
+train-fit max |xy error| = 1.06e-06 m; region centres = {0: array([-3.95477709e+00,  2.02233367e-03,  2.98952992e+00]), 1: array([ 3.97839503, -0.00764721,  2.9865826 ])}
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (20 queries)
+train-fit max |xy error| = 9.34e-07 m; region centres = {0: array([-3.98734704, -0.010688  ,  2.98897597]), 1: array([ 3.99096243, -0.03267835,  3.04390134])}
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (20 queries)
+[decode_only] hidden test exit code 0
+train-fit max |xy error| = 1.06e-06 m; region centres = {0: array([-3.95477709e+00,  2.02233367e-03,  2.98952992e+00]), 1: array([ 3.97839503, -0.00764721,  2.9865826 ])}
+kept 12/20 PnP poses, replaced the rest by decoded poses
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (20 queries)
+train-fit max |xy error| = 9.34e-07 m; region centres = {0: array([-3.98734704, -0.010688  ,  2.98897597]), 1: array([ 3.99096243, -0.03267835,  3.04390134])}
+kept 12/20 PnP poses, replaced the rest by decoded poses
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (20 queries)
+[gated] hidden test exit code 0

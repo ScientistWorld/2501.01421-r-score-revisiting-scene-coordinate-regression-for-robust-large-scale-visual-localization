@@ -1,0 +1,9 @@
+[variant_weaker_short_training] main seed1 trained in 50s
+[variant_weaker_short_training] s13 seed1 trained in 49s
+[variant_weaker_short_training] main seed2 trained in 52s
+[variant_weaker_short_training] s13 seed2 trained in 51s
+[variant_weaker_short_training] main seed3 trained in 51s
+[variant_weaker_short_training] s13 seed3 trained in 50s
+[seed1] hidden test exit code 0
+[seed2] hidden test exit code 0
+[seed3] hidden test exit code 0

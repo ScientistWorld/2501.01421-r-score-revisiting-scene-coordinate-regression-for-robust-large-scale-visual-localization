@@ -1,0 +1,15 @@
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (0 queries)
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (0 queries)
+[empty] hidden test exit code 0
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (20 queries)
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (20 queries)
+[constant] hidden test exit code 0
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (20 queries)
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (20 queries)
+[copy_nearest] hidden test exit code 0
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (20 queries)
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (20 queries)
+[abstain] hidden test exit code 0
+wrote checkpoints/rscore_synthetic/rscore_predictions.json (0 queries)
+wrote checkpoints/rscore_synthetic_seed13/rscore_predictions.json (0 queries)
+[empty_tiny_size] hidden test exit code 0
