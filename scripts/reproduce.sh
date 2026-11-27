@@ -1,42 +1,38 @@
 #!/bin/bash
-# Reproduce the paper's results end-to-end.
-#
-# This script runs inside the compute container and should call
-# scripts/baseline.sh and scripts/method.sh to run baselines and
-# the paper's method, each of which calls scripts/evaluate.sh.
-#
-# Assumes:
-#   - Container is built (environment/container.sif)
-#   - Data and models are downloaded (via scripts/download.sh)
-#   - Working directory is /home/user
-#
-# This is the "gold standard" reproduction — 
-# You do not need to run this, but keep this in good shape
-# so other agents can easily run a full loop of reproduction and get the paper's numbers.
-
+# Reproduce the gym's reference rows end to end (one GPU, ~15 min of training):
+#   rscore                     R-SCoRe (scaled)                         [proposed]
+#   glace                      GLACE-style baseline                     [baseline]
+#   rscore_no_covis_aug        ablation: no covisibility augmentation   [Tab. 5]
+#   rscore_no_depth_adjust     ablation: original reprojection loss     [Tab. 7]
+#   rscore_single_hypothesis   ablation: one global hypothesis at test  [Tab. 5 / Fig. 7]
+#   rscore_r2former_multi_hyp  retrieval-feature codes + multi-hyp      [Tab. 5 row 2]
+#   rscore_r2former_covis_aug  retrieval-feature codes + covis aug      [Tab. 5 row 3]
+# RESUME=1 skips rows whose map already exists.
 set -euo pipefail
 
 cd /home/user
-
 bash scripts/download.sh
+STEPS="${RSCORE_STEPS:-15000}"
+SEED="${RSCORE_SEED:-11}"
 
-rm -f scoring/scores.json
-rm -rf checkpoints/rscore_synthetic checkpoints/rscore_synthetic_seed13
+train_row() {
+  local name="$1"; shift
+  if [ "${RESUME:-0}" = "1" ] && [ -f "checkpoints/$name/map.pt" ]; then
+    echo "[reproduce] $name exists, skipping"; return
+  fi
+  rm -rf "checkpoints/$name"
+  python method/train.py --out-dir "checkpoints/$name" --steps "$STEPS" --seed "$SEED" "$@"
+}
 
-export RSCORE_STEPS="${RSCORE_STEPS:-2200}"
-export RSCORE_BATCH_SIZE="${RSCORE_BATCH_SIZE:-4096}"
-export RSCORE_WIDTH="${RSCORE_WIDTH:-192}"
-
-export DATA_PATH="data/synthetic_localization_scene.npz"
-export OUTPUT_DIR="checkpoints/rscore_synthetic"
-export EVAL_EXPERIMENT="synthetic_visual_localization"
-bash scripts/baseline.sh glace
-bash scripts/method.sh
-METHOD_VARIANT="rscore_no_aug" bash scripts/method.sh
-METHOD_VARIANT="rscore_no_adjust" bash scripts/method.sh
-
-export DATA_PATH="data/synthetic_localization_scene_seed13.npz"
-export OUTPUT_DIR="checkpoints/rscore_synthetic_seed13"
-export EVAL_EXPERIMENT="synthetic_visual_localization_seed13"
-bash scripts/baseline.sh glace
-bash scripts/method.sh
+train_row rscore --variant rscore
+if [ "${RESUME:-0}" != "1" ] || [ ! -f checkpoints/glace/map.pt ]; then
+  rm -rf checkpoints/glace
+  python baseline/run_glace.py --out-dir checkpoints/glace --steps "$STEPS" --seed "$SEED"
+fi
+train_row rscore_no_covis_aug --variant rscore_no_covis_aug
+train_row rscore_no_depth_adjust --variant rscore_no_depth_adjust
+train_row rscore_r2former_multi_hyp --variant rscore_r2former_multi_hyp
+train_row rscore_r2former_covis_aug --variant rscore_r2former_covis_aug
+rm -rf checkpoints/rscore_single_hypothesis
+python method/train.py --reexport-from checkpoints/rscore --hypotheses 1 --out-dir checkpoints/rscore_single_hypothesis
+bash scripts/evaluate.sh

@@ -1,146 +1,207 @@
 #!/usr/bin/env python3
+"""Train-slice (visible validation) evaluator.
+
+Same protocol as the hidden test, on the visible validation queries in
+``data/scene_val.npz``:
+
+* every directory ``<maps-root>/<method>/`` holding a ``map.pt`` is a method
+  (the reference rows are always reported, as failed if absent);
+* ``map.pt`` must be a TorchScript module of at most MAP_BUDGET_BYTES bytes with
+      forward(local: Tensor[N, 64], xy: Tensor[N, 2], retrieval: Tensor[128])
+          -> Tensor[H, N, 3],  1 <= H <= 10
+  returning H hypotheses of world coordinates for the N query keypoints
+  (non-finite rows mean "no correspondence");
+* the evaluator runs PnP-RANSAC (AP3P, 2000 iterations, 10 px) on each
+  hypothesis, keeps the one with most inliers, and scores pose accuracy;
+* over-budget, unloadable or contract-violating maps are failed runs and get
+  the worst value of every metric.
+"""
+
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
+import cv2
 import numpy as np
+import torch
+
+ROOT = Path(__file__).resolve().parents[2]
+VAL_FILE = ROOT / "data" / "scene_val.npz"
+
+MAP_FILE = "map.pt"
+MAP_BUDGET_BYTES = 1_500_000
+MAX_HYPOTHESES = 10
+PNP_ITERATIONS = 2000
+PNP_THRESHOLD_PX = 10.0
+PNP_CONFIDENCE = 0.999
+MIN_CORRESPONDENCES = 4
+REFERENCE_METHODS = (
+    "rscore",
+    "glace",
+    "rscore_no_covis_aug",
+    "rscore_no_depth_adjust",
+    "rscore_single_hypothesis",
+    "rscore_r2former_multi_hyp",
+    "rscore_r2former_covis_aug",
+)
+EXPERIMENTS = {"localization_day": 0, "localization_night": 1}
+THRESHOLDS = {
+    "acc_0_25m_2deg": (0.25, 2.0),
+    "acc_0_5m_5deg": (0.5, 5.0),
+    "acc_5m_10deg": (5.0, 10.0),
+}
 
 
-SPLIT_SEED = 20260113
+class ContractError(RuntimeError):
+    pass
 
 
-def stable_split_order(image_id: int, region: int = 0) -> str:
-    payload = f"{SPLIT_SEED}:{region}:{image_id}".encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
-
-
-def pose_error(r_est: np.ndarray, t_est: np.ndarray, r_gt: np.ndarray, t_gt: np.ndarray) -> tuple[float, float]:
-    c_est = -r_est.T @ t_est.reshape(3)
-    c_gt = -r_gt.T @ t_gt.reshape(3)
-    translation_error = float(np.linalg.norm(c_est - c_gt))
-    d_r = r_est @ r_gt.T
-    cos = np.clip((np.trace(d_r) - 1.0) / 2.0, -1.0, 1.0)
-    rotation_error = float(np.degrees(np.arccos(cos)))
-    return translation_error, rotation_error
-
-
-def split_test_images(data: np.lib.npyio.NpzFile) -> list[int]:
-    images = np.asarray(data["test_images"], dtype=int)
-    if "image_region" in data.files:
-        regions = np.asarray(data["image_region"], dtype=int)[images]
-        selected = []
-        for region in sorted(np.unique(regions)):
-            region_images = images[regions == region]
-            ordered = sorted((int(i) for i in region_images), key=lambda i: stable_split_order(i, int(region)))
-            selected.extend(ordered[: len(ordered) // 2])
-        return sorted(selected)
-    ordered = sorted((int(i) for i in images), key=stable_split_order)
-    return sorted(ordered[: len(ordered) // 2])
-
-
-def summarize(pred_path: Path, data: np.lib.npyio.NpzFile, image_ids: list[int]) -> dict[str, float]:
-    payload = json.loads(pred_path.read_text())
-    preds = payload["predictions"]
-    ok = []
-    terr = []
-    rerr = []
-    for img in image_ids:
-        pred = preds.get(str(img), {})
-        has_pose = pred.get("ok", False) and "R" in pred and "t" in pred
-        ok.append(bool(has_pose))
-        if has_pose:
-            this_terr, this_rerr = pose_error(
-                np.asarray(pred["R"], dtype=float),
-                np.asarray(pred["t"], dtype=float),
-                data["R"][img],
-                data["t"][img],
-            )
-            terr.append(this_terr)
-            rerr.append(this_rerr)
-        else:
-            terr.append(np.inf)
-            rerr.append(np.inf)
-    terr = np.asarray(terr, dtype=float)
-    rerr = np.asarray(rerr, dtype=float)
-    loose_ok = (terr < 0.5) & (rerr < 5.0)
-    region_acc = []
-    if "image_region" in data.files:
-        regions = np.asarray(data["image_region"], dtype=int)[np.asarray(image_ids, dtype=int)]
-        for region in sorted(np.unique(regions)):
-            mask = regions == region
-            if mask.any():
-                region_acc.append(float(np.mean(loose_ok[mask]) * 100.0))
-    capped_terr = np.minimum(np.where(np.isfinite(terr), terr, 10.0), 10.0)
-    capped_rerr = np.minimum(np.where(np.isfinite(rerr), rerr, 180.0), 180.0)
+def load_queries(path: Path) -> dict:
+    d = np.load(path)
+    obs_q = d["obs_query"].astype(np.int64)
+    order = np.argsort(obs_q, kind="stable")
+    n_q = len(d["query_condition"])
+    bounds = np.searchsorted(obs_q[order], np.arange(n_q + 1))
+    scale = float(d["desc_scale"])
     return {
-        "success_rate": float(np.mean(ok) * 100.0),
-        "acc_0_25m_2deg": float(np.mean((terr < 0.25) & (rerr < 2.0)) * 100.0),
-        "acc_0_5m_5deg": float(np.mean(loose_ok) * 100.0),
-        "acc_5m_10deg": float(np.mean((terr < 5.0) & (rerr < 10.0)) * 100.0),
-        "worst_region_acc_0_5m_5deg": float(min(region_acc)) if region_acc else float(np.mean(loose_ok) * 100.0),
-        "region_accuracy_gap_0_5m_5deg": float(max(region_acc) - min(region_acc)) if len(region_acc) > 1 else 0.0,
-        "median_translation_error_m": float(np.median(terr[np.isfinite(terr)])) if np.isfinite(terr).any() else float("inf"),
-        "median_rotation_error_deg": float(np.median(rerr[np.isfinite(rerr)])) if np.isfinite(rerr).any() else float("inf"),
-        "capped_translation_error_m": float(np.mean(capped_terr)),
-        "capped_rotation_error_deg": float(np.mean(capped_rerr)),
+        "K": d["K"].astype(np.float64),
+        "condition": d["query_condition"].astype(np.int64),
+        "retrieval": d["query_retrieval"].astype(np.float32),
+        "xy": d["obs_xy"][order].astype(np.float32),
+        "desc": d["obs_desc"][order].astype(np.float32) / scale,
+        "bounds": bounds,
+        "n": n_q,
+        "R": d["query_R"].astype(np.float64),
+        "t": d["query_t"].astype(np.float64),
     }
 
 
-def evaluate(data_path: Path, pred_dir: Path) -> tuple[dict[str, dict[str, float]], int]:
-    data = np.load(data_path)
-    image_ids = split_test_images(data)
-    results = {}
-    pred_paths = sorted(pred_dir.glob("*_predictions.json"))
-    if not pred_paths:
-        raise FileNotFoundError(f"no prediction files found under {pred_dir}")
-    for path in pred_paths:
-        name = path.name.removesuffix("_predictions.json")
-        metrics = summarize(path, data, image_ids)
-        stats = pred_dir / f"{name}_train_stats.json"
-        if stats.exists():
-            train_stats = json.loads(stats.read_text())
-            metrics["param_count_M"] = train_stats["parameters"] / 1_000_000
-            ckpt = pred_dir / f"{name}.pt"
-            if ckpt.exists():
-                metrics["map_size_mb"] = ckpt.stat().st_size / 1_000_000
-        results[name] = metrics
-    return results, len(image_ids)
+def solve_pose(pts3d: np.ndarray, xy: np.ndarray, k: np.ndarray):
+    ok = np.isfinite(pts3d).all(axis=1) & (np.abs(pts3d) < 1e6).all(axis=1)
+    if ok.sum() < MIN_CORRESPONDENCES:
+        return None
+    obj = np.ascontiguousarray(pts3d[ok], dtype=np.float64)
+    img = np.ascontiguousarray(xy[ok], dtype=np.float64)
+    try:
+        found, rvec, tvec, inliers = cv2.solvePnPRansac(
+            obj,
+            img,
+            k,
+            None,
+            iterationsCount=PNP_ITERATIONS,
+            reprojectionError=PNP_THRESHOLD_PX,
+            confidence=PNP_CONFIDENCE,
+            flags=cv2.SOLVEPNP_AP3P,
+        )
+    except cv2.error:
+        return None
+    if not found or inliers is None or len(inliers) < MIN_CORRESPONDENCES:
+        return None
+    inl = inliers[:, 0]
+    try:
+        rvec, tvec = cv2.solvePnPRefineLM(obj[inl], img[inl], k, None, rvec, tvec)
+    except cv2.error:
+        pass
+    r, _ = cv2.Rodrigues(rvec)
+    if not (np.isfinite(r).all() and np.isfinite(tvec).all()):
+        return None
+    return len(inl), r, tvec.reshape(3)
+
+
+def localize(module, q: dict, idx: int):
+    lo, hi = q["bounds"][idx], q["bounds"][idx + 1]
+    with torch.no_grad():
+        out = module(torch.from_numpy(q["desc"][lo:hi]), torch.from_numpy(q["xy"][lo:hi]), torch.from_numpy(q["retrieval"][idx]))
+    if not isinstance(out, torch.Tensor):
+        raise ContractError("map output is not a tensor")
+    n = hi - lo
+    if out.dim() != 3 or out.shape[1] != n or out.shape[2] != 3:
+        raise ContractError(f"map output shape {tuple(out.shape)} != (H, {n}, 3)")
+    if not (1 <= out.shape[0] <= MAX_HYPOTHESES):
+        raise ContractError(f"map returned {out.shape[0]} hypotheses (allowed 1..{MAX_HYPOTHESES})")
+    if not out.dtype.is_floating_point:
+        raise ContractError("map output is not floating point")
+    hyps = out.detach().to(torch.float64).cpu().numpy()
+    best = None
+    for h in range(hyps.shape[0]):
+        res = solve_pose(hyps[h], q["xy"][lo:hi].astype(np.float64), q["K"])
+        if res is not None and (best is None or res[0] > best[0]):
+            best = res
+    return best
+
+
+def pose_errors(r_est, t_est, r_gt, t_gt) -> tuple[float, float]:
+    c_est = -r_est.T @ t_est
+    c_gt = -r_gt.T @ t_gt
+    cos = np.clip((np.trace(r_est @ r_gt.T) - 1.0) / 2.0, -1.0, 1.0)
+    return float(np.linalg.norm(c_est - c_gt)), float(np.degrees(np.arccos(cos)))
+
+
+def worst() -> dict[str, dict[str, float]]:
+    m = {name: 0.0 for name in THRESHOLDS}
+    m["map_size_mb"] = MAP_BUDGET_BYTES / 1e6
+    return {exp: dict(m) for exp in EXPERIMENTS}
+
+
+def evaluate_map(path: Path, q: dict) -> tuple[dict, str]:
+    if not path.is_file():
+        return worst(), "failed: no map.pt"
+    size = path.stat().st_size
+    if size > MAP_BUDGET_BYTES:
+        return worst(), f"failed: map.pt is {size} bytes > budget {MAP_BUDGET_BYTES}"
+    try:
+        module = torch.jit.load(str(path), map_location="cpu")
+        module.eval()
+    except Exception as exc:  # noqa: BLE001
+        return worst(), f"failed: cannot load TorchScript map ({type(exc).__name__})"
+    terr = np.full(q["n"], np.inf)
+    rerr = np.full(q["n"], np.inf)
+    try:
+        for i in range(q["n"]):
+            best = localize(module, q, i)
+            if best is not None:
+                terr[i], rerr[i] = pose_errors(best[1], best[2], q["R"][i], q["t"][i])
+    except ContractError as exc:
+        return worst(), f"failed: {exc}"
+    except Exception as exc:  # noqa: BLE001
+        return worst(), f"failed: map raised {type(exc).__name__}: {str(exc)[:200]}"
+    out = {}
+    for exp, cond in EXPERIMENTS.items():
+        m = q["condition"] == cond
+        metrics = {name: float(np.mean((terr[m] < tt) & (rerr[m] < rt)) * 100.0) for name, (tt, rt) in THRESHOLDS.items()}
+        metrics["map_size_mb"] = size / 1e6
+        out[exp] = metrics
+    return out, "ok"
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--data", default="data/synthetic_localization_scene.npz")
-    parser.add_argument("--pred-dir", default="checkpoints/rscore_synthetic")
-    parser.add_argument("--output", default="scoring/scores_train.json")
-    parser.add_argument("--experiment", default="synthetic_visual_localization")
-    args = parser.parse_args()
-
-    data_path = Path(args.data)
-    pred_dir = Path(args.pred_dir)
-    results, query_count = evaluate(data_path, pred_dir)
-
-    out = Path(args.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    if out.exists():
-        scores = json.loads(out.read_text())
-    else:
-        scores = {"experiments": {}}
-    scores.setdefault("experiments", {})[args.experiment] = {
-        "slice": "train",
-        "split": {
-            "style": "deterministic_region_stratified_half_split_of_original_test_queries",
-            "seed": SPLIT_SEED,
-            "num_queries": query_count,
-        },
-        "data_path": str(data_path),
-        "pred_dir": str(pred_dir),
-        "results": results,
+    p = argparse.ArgumentParser()
+    p.add_argument("--maps-root", default=str(ROOT / "checkpoints"))
+    p.add_argument("--output", default=str(ROOT / "scoring" / "scores_train.json"))
+    a = p.parse_args()
+    torch.set_num_threads(1)
+    cv2.setNumThreads(1)
+    q = load_queries(VAL_FILE)
+    root = Path(a.maps_root)
+    names = set(REFERENCE_METHODS)
+    if root.is_dir():
+        names |= {s.name for s in root.iterdir() if s.is_dir() and (s / MAP_FILE).is_file()}
+    scores = {
+        exp: {"slice": "train", "num_queries": int((q["condition"] == c).sum()), "map_budget_mb": MAP_BUDGET_BYTES / 1e6, "results": {}, "_status": {}}
+        for exp, c in EXPERIMENTS.items()
     }
-    out.write_text(json.dumps(scores, indent=2))
-    print(json.dumps(scores, indent=2))
+    for name in sorted(names):
+        metrics, status = evaluate_map(root / name / MAP_FILE, q)
+        for exp in EXPERIMENTS:
+            scores[exp]["results"][name] = metrics[exp]
+            scores[exp]["_status"][name] = status
+        print(f"[train] {name}: {status} " + json.dumps({e: metrics[e] for e in EXPERIMENTS}), flush=True)
+    out = Path(a.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"experiments": scores}, indent=2))
+    print(f"wrote {out}")
 
 
 if __name__ == "__main__":

@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
-"""GLACE-style compact SCR baseline entry point.
+"""GLACE-style baseline (the compact SCR method the paper improves on).
 
-This baseline keeps the same scene-coordinate-regression architecture used by
-the reproduction runner, but uses retrieval-derived global codes with Gaussian
-noise instead of covisibility graph embeddings and graph-neighbor augmentation.
+Global encoding = the image's retrieval feature with isotropic Gaussian noise
+augmentation (sigma 0.1); the query's own retrieval feature at test time (one
+hypothesis); MLP without refinement module (same total depth and width);
+tanh robust reprojection loss with the ACE bandwidth schedule; ACE optimiser
+settings.  Implemented as the `glace` variant of method/scr_lib.py.
 """
 
 from __future__ import annotations
 
 import subprocess
 import sys
-
-
-def main() -> None:
-    cmd = [sys.executable, "method/run_experiment.py", "--variant", "glace", *sys.argv[1:]]
-    raise SystemExit(subprocess.call(cmd))
-
+from pathlib import Path
 
 if __name__ == "__main__":
-    main()
+    train = Path(__file__).resolve().parents[1] / "method" / "train.py"
+    raise SystemExit(subprocess.call([sys.executable, str(train), "--variant", "glace", *sys.argv[1:]]))

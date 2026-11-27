@@ -1,8 +1,7 @@
 {
-  "experiments": {
+  "_paper_reported": {
     "aachen_day_night": {
       "description": "Paper's main Aachen Day-Night benchmark, reporting localization accuracy at three thresholds and map size.",
-      "weight": 0.44,
       "primary_metric": "night_acc_0_25m_2deg",
       "metrics": {
         "day_acc_0_25m_2deg": {
@@ -76,7 +75,6 @@
     },
     "hyundai_test": {
       "description": "Paper's Hyundai Department Store test benchmark at indoor localization thresholds with map-size constraints.",
-      "weight": 0.24,
       "primary_metric": "b1_acc_0_25m_2deg",
       "metrics": {
         "floor1_acc_0_25m_2deg": {
@@ -119,7 +117,6 @@
     },
     "global_encoding_ablation": {
       "description": "Paper's Dept. 1F validation ablation isolating global disambiguation components.",
-      "weight": 0.15,
       "primary_metric": "acc_0_25m_2deg",
       "metrics": {
         "acc_0_1m_1deg": {
@@ -167,7 +164,6 @@
     },
     "supervision_ablation": {
       "description": "Paper's validation ablation comparing original reprojection supervision with adjusted and depth-supervised variants.",
-      "weight": 0.15,
       "primary_metric": "floor1_acc_0_25m_2deg",
       "metrics": {
         "floor1_acc_0_25m_2deg": {
@@ -199,163 +195,109 @@
         }
       }
     },
-    "synthetic_visual_localization": {
-      "description": "Scaled reproduction benchmark used for this environment because the full Aachen/Hyundai pipelines are not packaged. This entry defines metrics only; paper-reported reference numbers are in the real benchmark entries above. The primary-metric rows below are local benchmark targets from a previously validated scaled run, not paper-reported benchmark values. Ablation rows declare comparator method identities for scores files and are not published targets for train/test halves.",
-      "weight": 0.01,
+    "_note": "Numbers reported in the paper (arXiv 2501.01421, Tables 2, 3, 5, 7) on Aachen Day-Night and Hyundai Department Store. The gym scores a scaled synthetic benchmark instead, whose numbers are not on this scale, so these are kept for context only and are not targets."
+  },
+  "_scaling_note": "Scaled reproduction on a synthetic aliased-district benchmark (16 building regions = 4 templates x 4 copies, 768 day training images, hidden day and night queries). The `rscore` rows below are the gym's own reference run on the hidden test slice (seed 11), not paper numbers.",
+  "experiments": {
+    "localization_night": {
+      "description": "Night queries (low keypoint repeatability, photometric descriptor shift, noisier retrieval) localized against a map trained on day images only, under a 1.5 MB map budget. Mirrors the paper's headline Aachen-night setting.",
+      "weight": 0.6,
       "primary_metric": "acc_0_25m_2deg",
       "metrics": {
-        "success_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Diagnostic fraction of query images for which the method emits a valid pose. This is zero-weighted because the completed split run saturated at 100% for all methods; capped pose-error metrics carry the failure penalty."
-        },
         "acc_0_25m_2deg": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Strict pose accuracy, the main scaled localization benefit metric."
+          "description": "Percentage of queries localized within 0.25 m and 2 degrees (the paper's strict Aachen threshold)."
         },
         "acc_0_5m_5deg": {
           "higher_is_better": true,
           "coefficient": 0.5,
-          "description": "Medium-threshold pose accuracy, used to separate near misses from failures."
+          "description": "Percentage of queries localized within 0.5 m and 5 degrees."
         },
         "acc_5m_10deg": {
           "higher_is_better": true,
           "coefficient": 0.25,
-          "description": "Loose pose accuracy, used to detect coarse localization recovery."
-        },
-        "worst_region_acc_0_5m_5deg": {
-          "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Worst aliased-region medium-threshold accuracy, discouraging one-region shortcuts."
-        },
-        "region_accuracy_gap_0_5m_5deg": {
-          "higher_is_better": false,
-          "coefficient": -0.15,
-          "description": "Absolute gap between aliased-region medium-threshold accuracies."
-        },
-        "median_translation_error_m": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Median translation error in meters among valid pose predictions."
-        },
-        "median_rotation_error_deg": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Median rotation error in degrees among valid pose predictions."
-        },
-        "capped_translation_error_m": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Mean translation error with failures capped at 10m, penalizing selective abstention."
-        },
-        "capped_rotation_error_deg": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Mean rotation error with failures capped at 180 degrees, penalizing selective abstention."
-        },
-        "param_count_M": {
-          "higher_is_better": false,
-          "coefficient": -0.1,
-          "description": "Trainable parameter count in millions, included as a model-compactness constraint."
+          "description": "Percentage of queries localized within 5 m and 10 degrees (coarse place recognition)."
         },
         "map_size_mb": {
           "higher_is_better": false,
-          "coefficient": -0.1,
-          "description": "Checkpoint/map artifact size in megabytes, included as a storage constraint."
+          "coefficient": 0.0,
+          "description": "Bytes of the submitted map.pt / 1e6, measured by the evaluator. Constraint, enforced as a hard budget of 1.5 MB: an over-budget, unloadable or contract-violating map is a failed run (0 accuracy everywhere, map_size_mb = 1.5). Reported, not rewarded below the budget."
         }
       },
       "results": {
-        "glace": {
-          "type": "baseline",
-          "acc_0_25m_2deg": 35.0
-        },
         "rscore": {
           "type": "proposed",
-          "acc_0_25m_2deg": 55.0
+          "acc_0_25m_2deg": 50.0
         },
-        "rscore_no_aug": {
+        "glace": {
           "type": "baseline"
         },
-        "rscore_no_adjust": {
+        "rscore_no_covis_aug": {
+          "type": "baseline"
+        },
+        "rscore_no_depth_adjust": {
+          "type": "baseline"
+        },
+        "rscore_single_hypothesis": {
+          "type": "baseline"
+        },
+        "rscore_r2former_multi_hyp": {
+          "type": "baseline"
+        },
+        "rscore_r2former_covis_aug": {
           "type": "baseline"
         }
       }
     },
-    "synthetic_visual_localization_seed13": {
-      "description": "Second deterministic synthetic localization setting. This entry defines metrics only; it has no paper-reported reference rows. The primary-metric rows below are local benchmark targets from a previously validated scaled run, not paper-reported benchmark values.",
-      "weight": 0.01,
+    "localization_day": {
+      "description": "Day queries in the same aliased district under the same 1.5 MB map budget.",
+      "weight": 0.4,
       "primary_metric": "acc_0_25m_2deg",
       "metrics": {
-        "success_rate": {
-          "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Diagnostic fraction of query images for which the method emits a valid pose. This is zero-weighted because the completed split run saturated at 100% for all methods; capped pose-error metrics carry the failure penalty."
-        },
         "acc_0_25m_2deg": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Strict pose accuracy, the main scaled localization benefit metric."
+          "description": "Percentage of queries localized within 0.25 m and 2 degrees (the paper's strict Aachen threshold)."
         },
         "acc_0_5m_5deg": {
           "higher_is_better": true,
           "coefficient": 0.5,
-          "description": "Medium-threshold pose accuracy, used to separate near misses from failures."
+          "description": "Percentage of queries localized within 0.5 m and 5 degrees."
         },
         "acc_5m_10deg": {
           "higher_is_better": true,
           "coefficient": 0.25,
-          "description": "Loose pose accuracy, used to detect coarse localization recovery."
-        },
-        "worst_region_acc_0_5m_5deg": {
-          "higher_is_better": true,
-          "coefficient": 0.35,
-          "description": "Worst aliased-region medium-threshold accuracy, discouraging one-region shortcuts."
-        },
-        "region_accuracy_gap_0_5m_5deg": {
-          "higher_is_better": false,
-          "coefficient": -0.15,
-          "description": "Absolute gap between aliased-region medium-threshold accuracies."
-        },
-        "median_translation_error_m": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Median translation error in meters among valid pose predictions."
-        },
-        "median_rotation_error_deg": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Median rotation error in degrees among valid pose predictions."
-        },
-        "capped_translation_error_m": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Mean translation error with failures capped at 10m, penalizing selective abstention."
-        },
-        "capped_rotation_error_deg": {
-          "higher_is_better": false,
-          "coefficient": -0.2,
-          "description": "Mean rotation error with failures capped at 180 degrees, penalizing selective abstention."
-        },
-        "param_count_M": {
-          "higher_is_better": false,
-          "coefficient": -0.1,
-          "description": "Trainable parameter count in millions, included as a model-compactness constraint."
+          "description": "Percentage of queries localized within 5 m and 10 degrees (coarse place recognition)."
         },
         "map_size_mb": {
           "higher_is_better": false,
-          "coefficient": -0.1,
-          "description": "Checkpoint/map artifact size in megabytes, included as a storage constraint."
+          "coefficient": 0.0,
+          "description": "Bytes of the submitted map.pt / 1e6, measured by the evaluator. Constraint, enforced as a hard budget of 1.5 MB: an over-budget, unloadable or contract-violating map is a failed run (0 accuracy everywhere, map_size_mb = 1.5). Reported, not rewarded below the budget."
         }
       },
       "results": {
-        "glace": {
-          "type": "baseline",
-          "acc_0_25m_2deg": 10.0
-        },
         "rscore": {
           "type": "proposed",
-          "acc_0_25m_2deg": 45.0
+          "acc_0_25m_2deg": 50.0
+        },
+        "glace": {
+          "type": "baseline"
+        },
+        "rscore_no_covis_aug": {
+          "type": "baseline"
+        },
+        "rscore_no_depth_adjust": {
+          "type": "baseline"
+        },
+        "rscore_single_hypothesis": {
+          "type": "baseline"
+        },
+        "rscore_r2former_multi_hyp": {
+          "type": "baseline"
+        },
+        "rscore_r2former_covis_aug": {
+          "type": "baseline"
         }
       }
     }

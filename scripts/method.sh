@@ -1,27 +1,17 @@
 #!/bin/bash
-# Run the paper's proposed method.
+# Train the paper's method (R-SCoRe, scaled) and export its deployable map to
+# checkpoints/rscore/map.pt, then score it on the visible validation queries.
 #
-# This script trains/runs the paper's method using code in method/.
-#
-# Usage:
-#   bash scripts/method.sh
-
+# Usage: bash scripts/method.sh            (env: RSCORE_STEPS, RSCORE_SEED, METHOD_VARIANT, OUT_NAME)
 set -euo pipefail
 
 cd /home/user
-
 bash scripts/download.sh
-DATA_PATH="${DATA_PATH:-data/synthetic_localization_scene.npz}"
-OUTPUT_DIR="${OUTPUT_DIR:-checkpoints/rscore_synthetic}"
-EVAL_EXPERIMENT="${EVAL_EXPERIMENT:-synthetic_visual_localization}"
-METHOD_VARIANT="${METHOD_VARIANT:-rscore}"
-mkdir -p "$OUTPUT_DIR"
-python method/run_experiment.py \
-  --variant "$METHOD_VARIANT" \
-  --data "$DATA_PATH" \
-  --output-dir "$OUTPUT_DIR" \
-  --steps "${RSCORE_STEPS:-2500}" \
-  --batch-size "${RSCORE_BATCH_SIZE:-4096}" \
-  --width "${RSCORE_WIDTH:-192}"
-
-DATA_PATH="$DATA_PATH" OUTPUT_DIR="$OUTPUT_DIR" EVAL_EXPERIMENT="$EVAL_EXPERIMENT" bash scripts/evaluate.sh "$OUTPUT_DIR"
+VARIANT="${METHOD_VARIANT:-rscore}"
+NAME="${OUT_NAME:-$VARIANT}"
+python method/train.py \
+  --variant "$VARIANT" \
+  --out-dir "checkpoints/$NAME" \
+  --steps "${RSCORE_STEPS:-15000}" \
+  --seed "${RSCORE_SEED:-11}"
+bash scripts/evaluate.sh
