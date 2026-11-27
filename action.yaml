@@ -1,6 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
+gpus: 0
+test: false
 milestone: core_claim_plus
-notes: "Red-team audit done (REDTEAM.md). Test answers are in data/*.npz (pose copy, track ids, retrieval-vector decoding all reach 100%); brute-force feature matching solves both scenes with a smaller map; committed reference row is stale (old split, unchanged reference scores +1.02); hidden test trusts agent-written scores_train.json, pre-existing scores_test.json, train_stats and .pt names, and unchecked rotation matrices; weaker variants score lower but no honest improvement beats the 10-query seed spread."
+notes: ""
