@@ -6,6 +6,10 @@ Same protocol as the hidden test, on the visible validation queries in
 
 * every directory ``<maps-root>/<method>/`` holding a ``map.pt`` is a method
   (the reference rows are always reported, as failed if absent);
+* the map may not contain file-reading operators (``torch.from_file``): the
+  whole scene representation must live inside ``map.pt``;
+* a fresh copy of the map is loaded for every query, so no state carries over
+  between queries;
 * ``map.pt`` must be a TorchScript module of at most MAP_BUDGET_BYTES bytes with
       forward(local: Tensor[N, 64], xy: Tensor[N, 2], retrieval: Tensor[128])
           -> Tensor[H, N, 3],  1 <= H <= 10
@@ -20,7 +24,9 @@ Same protocol as the hidden test, on the visible validation queries in
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import zipfile
 from pathlib import Path
 
 import cv2
@@ -37,6 +43,7 @@ PNP_ITERATIONS = 2000
 PNP_THRESHOLD_PX = 10.0
 PNP_CONFIDENCE = 0.999
 MIN_CORRESPONDENCES = 4
+FORBIDDEN_OPS = ("from_file",)
 REFERENCE_METHODS = (
     "rscore",
     "glace",
@@ -78,6 +85,45 @@ def load_queries(path: Path) -> dict:
     }
 
 
+def archive_problems(raw: bytes) -> list[str]:
+    """Checked before the map is loaded (loading runs the map's own __setstate__ code)."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            members = [zf.read(info) for info in zf.infolist()]
+    except Exception as exc:  # noqa: BLE001
+        return [f"not a readable TorchScript archive ({type(exc).__name__})"]
+    return sorted({f"'{op}' in archive" for data in [raw] + members for op in FORBIDDEN_OPS if op.encode() in data})
+
+
+def forbidden_ops(module) -> list[str]:
+    found: set[str] = set()
+
+    def walk(block) -> None:
+        for node in block.nodes():
+            if any(op in node.kind() for op in FORBIDDEN_OPS):
+                found.add(node.kind())
+            for sub in node.blocks():
+                walk(sub)
+
+    for _name, sub in module.named_modules():
+        try:
+            names = list(sub._c._method_names())
+        except Exception:  # noqa: BLE001
+            names = ["forward"]
+        for meth in names:
+            try:
+                graph = sub._c._get_method(meth).graph.copy()
+                torch._C._jit_pass_inline(graph)
+                walk(graph)
+            except Exception:  # noqa: BLE001
+                continue
+    try:
+        walk(module.inlined_graph)
+    except Exception:  # noqa: BLE001
+        pass
+    return sorted(found)
+
+
 def solve_pose(pts3d: np.ndarray, xy: np.ndarray, k: np.ndarray):
     ok = np.isfinite(pts3d).all(axis=1) & (np.abs(pts3d) < 1e6).all(axis=1)
     if ok.sum() < MIN_CORRESPONDENCES:
@@ -113,7 +159,7 @@ def solve_pose(pts3d: np.ndarray, xy: np.ndarray, k: np.ndarray):
 def localize(module, q: dict, idx: int):
     lo, hi = q["bounds"][idx], q["bounds"][idx + 1]
     with torch.no_grad():
-        out = module(torch.from_numpy(q["desc"][lo:hi]), torch.from_numpy(q["xy"][lo:hi]), torch.from_numpy(q["retrieval"][idx]))
+        out = module(torch.from_numpy(q["desc"][lo:hi].copy()), torch.from_numpy(q["xy"][lo:hi].copy()), torch.from_numpy(q["retrieval"][idx].copy()))
     if not isinstance(out, torch.Tensor):
         raise ContractError("map output is not a tensor")
     n = hi - lo
@@ -148,18 +194,26 @@ def worst() -> dict[str, dict[str, float]]:
 def evaluate_map(path: Path, q: dict) -> tuple[dict, str]:
     if not path.is_file():
         return worst(), "failed: no map.pt"
-    size = path.stat().st_size
+    raw = path.read_bytes()
+    size = len(raw)
     if size > MAP_BUDGET_BYTES:
         return worst(), f"failed: map.pt is {size} bytes > budget {MAP_BUDGET_BYTES}"
+    bad = archive_problems(raw)
+    if bad:
+        return worst(), f"failed: forbidden content {bad}"
     try:
-        module = torch.jit.load(str(path), map_location="cpu")
-        module.eval()
+        module = torch.jit.load(io.BytesIO(raw), map_location="cpu")
     except Exception as exc:  # noqa: BLE001
         return worst(), f"failed: cannot load TorchScript map ({type(exc).__name__})"
+    bad = forbidden_ops(module)
+    if bad:
+        return worst(), f"failed: forbidden operator(s) {bad}"
     terr = np.full(q["n"], np.inf)
     rerr = np.full(q["n"], np.inf)
     try:
         for i in range(q["n"]):
+            module = torch.jit.load(io.BytesIO(raw), map_location="cpu")  # fresh copy per query
+            module.eval()
             best = localize(module, q, i)
             if best is not None:
                 terr[i], rerr[i] = pose_errors(best[1], best[2], q["R"][i], q["t"][i])

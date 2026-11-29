@@ -2,7 +2,7 @@
 # Reproduce the gym's reference rows end to end (one GPU, ~15 min of training):
 #   rscore                     R-SCoRe (scaled)                         [proposed]
 #   glace                      GLACE-style baseline                     [baseline]
-#   rscore_no_covis_aug        ablation: no covisibility augmentation   [Tab. 5]
+#   rscore_no_covis_aug        ablation: covis encoding + Gaussian aug  [Tab. 8]
 #   rscore_no_depth_adjust     ablation: original reprojection loss     [Tab. 7]
 #   rscore_single_hypothesis   ablation: one global hypothesis at test  [Tab. 5 / Fig. 7]
 #   rscore_r2former_multi_hyp  retrieval-feature codes + multi-hyp      [Tab. 5 row 2]

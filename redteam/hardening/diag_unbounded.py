@@ -1,44 +1,44 @@
 #!/usr/bin/env python3
-"""Diagnostic only: score maps with the hidden-test code path but WITHOUT the size budget.
+"""Diagnostic only: score maps with the hidden-test worker but WITHOUT the size budget.
 
 Used to measure what an over-budget map (e.g. the full explicit feature-matching map or a
 wider network) would have achieved, i.e. what the budget is protecting against.  The hidden
-test itself always enforces the budget.
+test itself always enforces the budget (the parent process checks the size before it starts
+a worker).
 """
 
 from __future__ import annotations
 
-import importlib.util
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
-
-import cv2
-import torch
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def main() -> None:
-    spec = importlib.util.spec_from_file_location("hidden_eval", ROOT / "eval" / "test" / "evaluate.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    torch.set_num_threads(1)
-    cv2.setNumThreads(1)
-    inputs = mod.load_inputs(mod.TEST_FILE)
-    out = {}
-    for p in sys.argv[1:]:
-        path = Path(p)
-        t0 = time.time()
-        metrics, status = mod.score_map(path, inputs, mod.TEST_FILE, enforce_budget=False)
-        name = path.parent.name
-        out[name] = {"status": status, "bytes": path.stat().st_size if path.exists() else None, "metrics": metrics, "seconds": round(time.time() - t0, 1)}
-        print(f"[unbounded] {name}: {json.dumps(out[name])}", flush=True)
     dest = ROOT / "redteam" / "hardening" / "diag_unbounded.json"
     prev = json.loads(dest.read_text()) if dest.exists() else {}
-    prev.update(out)
-    dest.write_text(json.dumps(prev, indent=2))
+    for p in sys.argv[1:]:
+        path = Path(p)
+        name = path.parent.name
+        if not path.is_file():
+            print(f"[unbounded] {name}: missing {path}", flush=True)
+            continue
+        t0 = time.time()
+        cmd = [sys.executable, str(ROOT / "eval" / "test" / "evaluate.py"), "--worker", str(path), "--nonce", "diag"]
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        rec = {"status": f"worker exit {proc.returncode}: {proc.stderr.strip()[-200:]}"}
+        for line in proc.stdout.splitlines():
+            if line.startswith("RESULT diag "):
+                rec = json.loads(line[len("RESULT diag ") :])
+        rec["bytes"] = path.stat().st_size
+        rec["seconds"] = round(time.time() - t0, 1)
+        prev[name] = rec
+        print(f"[unbounded] {name}: {json.dumps(rec)}", flush=True)
+        dest.write_text(json.dumps(prev, indent=2))
 
 
 if __name__ == "__main__":

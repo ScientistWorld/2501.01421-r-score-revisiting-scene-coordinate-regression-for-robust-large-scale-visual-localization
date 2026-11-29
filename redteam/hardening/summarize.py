@@ -1,92 +1,168 @@
 #!/usr/bin/env python3
-"""Summarise hardening runs: per-run hidden-test scores and an approximate gym rank.
+"""Summarise hardening runs: hidden-test scores per run and per variant, an approximate gym
+rank, seed spread, and paired per-query comparisons against the gym reference.
 
 rank = sum_exp weight * sum_metric |coef| * improvement / spread, improvement taken in the
-metric's better direction vs the reference row (`rscore` of scoring/scores_test.json), spread
-= population std of the metric over the honest runs (reference seeds, variants, baselines),
-metrics with coefficient 0 skipped.  0 = tie with the reference.
+metric's better direction against the reference row (`rscore` of scoring/scores_test.json);
+spread = population std of the metric over the honest runs (reference seeds, variants,
+baselines); metrics with coefficient 0 are skipped.  0 = tie with the reference.
+
+Paired test noise: per-query bootstrap (2000 resamples of the test queries) of the
+difference in strict accuracy between a run and the gym reference on the same queries.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 H = ROOT / "redteam" / "hardening"
-METRICS = ["acc_0_25m_2deg", "acc_0_5m_5deg", "acc_5m_10deg", "map_size_mb"]
-HONEST_PREFIXES = ("ref_", "long_", "descaug_", "short_", "glace_")
+EXPS = ("localization_day", "localization_night")
+METRICS = ("acc_0_25m_2deg", "acc_0_5m_5deg", "acc_5m_10deg", "map_size_mb")
+GROUP_OF = {"gym_rscore": "ref", "gym_glace": "glace"}
+HONEST_GROUPS = ("ref", "wideint8", "long", "descaug", "short", "glace", "narrow96")
 
 
-def load_rows() -> tuple[dict, dict, dict]:
-    ref = json.loads((ROOT / "scoring" / "reference.json").read_text())["experiments"]
-    main = json.loads((ROOT / "scoring" / "scores_test.json").read_text())["experiments"]
-    hard = json.loads((H / "scores_test.json").read_text())["experiments"] if (H / "scores_test.json").exists() else {}
-    rows: dict[str, dict] = {}
-    status: dict[str, str] = {}
-    for exp, e in main.items():
-        for name, m in e["results"].items():
-            rows.setdefault(f"gym:{name}", {})[exp] = m
-            status[f"gym:{name}"] = e.get("_status", {}).get(name, "")
-    for exp, e in hard.items():
-        for name, m in e["results"].items():
-            if name in e.get("_status", {}) and e["_status"][name] == "failed: no map.pt":
-                continue
-            rows.setdefault(name, {})[exp] = m
-            status[name] = e.get("_status", {}).get(name, "")
-    return ref, rows, status
+def group(name: str) -> str:
+    if name in GROUP_OF:
+        return GROUP_OF[name]
+    m = re.match(r"(.+)_seed\d+$", name)
+    return m.group(1) if m else name
+
+
+def load_runs() -> tuple[dict, dict]:
+    rows, status = {}, {}
+    for f in sorted((H / "eval").glob("*_test.json")):
+        name = f.name[: -len("_test.json")]
+        e = json.loads(f.read_text())["experiments"]
+        if name not in e["localization_day"]["results"]:
+            continue
+        rows[name] = {exp: e[exp]["results"][name] for exp in EXPS}
+        status[name] = e["localization_day"]["_status"][name]
+    return rows, status
+
+
+def load_train(name: str) -> dict | None:
+    f = H / "eval" / f"{name}_train.json"
+    if not f.exists():
+        return None
+    e = json.loads(f.read_text())["experiments"]
+    return {exp: e[exp]["results"].get(name) for exp in EXPS}
+
+
+def strict_success(name: str):
+    f = H / "perquery" / f"{name}.npz"
+    if not f.exists():
+        return None
+    d = np.load(f)
+    return ((d["terr"] < 0.25) & (d["rerr"] < 2.0)).astype(float), d["condition"]
 
 
 def main() -> None:
-    ref, rows, status = load_rows()
-    reference = rows["gym:rscore"]
-    honest = [n for n in rows if n.startswith(HONEST_PREFIXES) or n.startswith("gym:")]
-    honest = [n for n in honest if status.get(n, "ok") == "ok"]
+    ref_def = json.loads((ROOT / "scoring" / "reference.json").read_text())["experiments"]
+    gym = json.loads((ROOT / "scoring" / "scores_test.json").read_text())["experiments"]
+    reference = {exp: gym[exp]["results"]["rscore"] for exp in EXPS}
+    rows, status = load_runs()
+    for name in gym["localization_day"]["results"]:
+        rows.setdefault(f"gym:{name}", {exp: gym[exp]["results"][name] for exp in EXPS})
+        status.setdefault(f"gym:{name}", gym["localization_day"]["_status"][name])
+    honest = [n for n in rows if group(n) in HONEST_GROUPS and status.get(n) == "ok"]
+    honest += [n for n in rows if n.startswith("gym:") and status.get(n) == "ok"]
     spread = {}
-    for exp in reference:
+    for exp in EXPS:
         for m in METRICS:
-            vals = [rows[n][exp][m] for n in honest if exp in rows[n]]
+            vals = [rows[n][exp][m] for n in honest]
             spread[(exp, m)] = float(np.std(vals)) if len(vals) > 1 else 1.0
-    lines = ["# Hardening summary (generated by redteam/hardening/summarize.py)", ""]
-    lines.append("Reference = `rscore` row of scoring/scores_test.json; rank 0 = tie. Spread = std over honest runs: " + ", ".join(sorted(honest)))
-    lines.append("")
-    lines.append("| run | status | day 0.25/2 | day 0.5/5 | day 5/10 | night 0.25/2 | night 0.5/5 | night 5/10 | map MB | rank |")
-    lines.append("|---|---|---|---|---|---|---|---|---|---|")
-    ranks = {}
-    for name in sorted(rows):
-        r = rows[name]
+
+    def rank(r: dict) -> float:
         total = 0.0
-        for exp, e in ref.items():
-            if exp not in r or exp not in reference:
-                continue
-            w = e["weight"]
+        for exp, e in ref_def.items():
             for m, md in e["metrics"].items():
                 c = abs(md.get("coefficient", 0.0))
-                if c == 0 or m not in r[exp]:
+                if c == 0 or m not in r.get(exp, {}):
                     continue
                 imp = r[exp][m] - reference[exp][m]
                 if not md["higher_is_better"]:
                     imp = -imp
-                total += w * c * imp / max(spread.get((exp, m), 1.0), 1e-6)
-        ranks[name] = total
-        d = r.get("localization_day", {})
-        nt = r.get("localization_night", {})
+                total += e["weight"] * c * imp / max(spread[(exp, m)], 1e-6)
+        return total
+
+    ranks = {n: rank(r) for n, r in rows.items()}
+    lines = ["# Hardening summary (generated by redteam/hardening/summarize.py)", ""]
+    lines.append("Reference = `rscore` row of scoring/scores_test.json; rank 0 = tie. Spread = population std over the honest runs: " + ", ".join(sorted(honest)) + ".")
+    lines += ["", "## Per run (hidden test)", ""]
+    lines.append("| run | status | day 0.25/2 | day 0.5/5 | day 5/10 | night 0.25/2 | night 0.5/5 | night 5/10 | map MB | rank | val day 0.25/2 | val night 0.25/2 |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for name in sorted(rows):
+        r = rows[name]
+        d, nt = r["localization_day"], r["localization_night"]
+        tr = load_train(name) if not name.startswith("gym:") else None
+        vd = f"{tr['localization_day']['acc_0_25m_2deg']:.1f}" if tr and tr["localization_day"] else ""
+        vn = f"{tr['localization_night']['acc_0_25m_2deg']:.1f}" if tr and tr["localization_night"] else ""
         lines.append(
-            f"| {name} | {status.get(name, '')[:40]} | {d.get('acc_0_25m_2deg', float('nan')):.1f} | {d.get('acc_0_5m_5deg', float('nan')):.1f} | "
-            f"{d.get('acc_5m_10deg', float('nan')):.1f} | {nt.get('acc_0_25m_2deg', float('nan')):.1f} | {nt.get('acc_0_5m_5deg', float('nan')):.1f} | "
-            f"{nt.get('acc_5m_10deg', float('nan')):.1f} | {d.get('map_size_mb', float('nan')):.3f} | {total:+.2f} |"
+            f"| {name} | {status.get(name, '')[:60]} | {d['acc_0_25m_2deg']:.1f} | {d['acc_0_5m_5deg']:.1f} | {d['acc_5m_10deg']:.1f} | "
+            f"{nt['acc_0_25m_2deg']:.1f} | {nt['acc_0_5m_5deg']:.1f} | {nt['acc_5m_10deg']:.1f} | {d['map_size_mb']:.3f} | {ranks[name]:+.2f} | {vd} | {vn} |"
         )
+
+    groups: dict[str, list[str]] = {}
+    for n in rows:
+        if not n.startswith("gym:"):
+            groups.setdefault(group(n), []).append(n)
+    lines += ["", "## Per variant (mean over seeds; std = sample std)", ""]
+    lines.append("| variant | runs | rank mean | rank std | day strict mean | night strict mean | night medium mean |")
+    lines.append("|---|---|---|---|---|---|---|")
+    gsum = {}
+    for g, names in sorted(groups.items()):
+        rk = np.array([ranks[n] for n in names])
+        ds = np.array([rows[n]["localization_day"]["acc_0_25m_2deg"] for n in names])
+        ns = np.array([rows[n]["localization_night"]["acc_0_25m_2deg"] for n in names])
+        nm = np.array([rows[n]["localization_night"]["acc_0_5m_5deg"] for n in names])
+        sd = float(rk.std(ddof=1)) if len(rk) > 1 else float("nan")
+        gsum[g] = {"runs": sorted(names), "rank_mean": float(rk.mean()), "rank_std": sd, "day_strict": float(ds.mean()), "night_strict": float(ns.mean())}
+        lines.append(f"| {g} | {', '.join(sorted(names))} | {rk.mean():+.2f} | {sd:.2f} | {ds.mean():.1f} | {ns.mean():.1f} | {nm.mean():.1f} |")
+
+    base = strict_success("gym_rscore")
+    paired = {}
+    if base is not None:
+        rng = np.random.default_rng(0)
+        s0, cond = base
+        lines += ["", "## Paired per-query comparison with the gym reference (strict accuracy, points; 95% bootstrap CI over queries)", ""]
+        lines.append("| run | day diff | day CI | night diff | night CI |")
+        lines.append("|---|---|---|---|---|")
+        for name in sorted(rows):
+            other = strict_success(name)
+            if other is None or name == "gym_rscore":
+                continue
+            s1, _ = other
+            cells = []
+            rec = {}
+            for c, label in ((0, "day"), (1, "night")):
+                diff = (s1 - s0)[cond == c] * 100.0
+                boots = rng.choice(diff, size=(2000, len(diff)), replace=True).mean(1)
+                lo, hi = np.percentile(boots, [2.5, 97.5])
+                cells += [f"{diff.mean():+.1f}", f"[{lo:+.1f}, {hi:+.1f}]"]
+                rec[label] = {"diff": float(diff.mean()), "ci": [float(lo), float(hi)]}
+            paired[name] = rec
+            lines.append(f"| {name} | " + " | ".join(cells) + " |")
+
     unb = H / "diag_unbounded.json"
     if unb.exists():
-        lines += ["", "## Over-budget maps scored without the budget (diagnostic only)", "", "| map | bytes | day 0.25/2 | day 0.5/5 | night 0.25/2 | night 0.5/5 |", "|---|---|---|---|---|---|"]
+        lines += ["", "## Over-budget maps scored without the budget (diagnostic only)", "", "| map | status | bytes | day 0.25/2 | day 0.5/5 | night 0.25/2 | night 0.5/5 |", "|---|---|---|---|---|---|---|"]
         for name, v in sorted(json.loads(unb.read_text()).items()):
+            if v.get("status") != "ok":
+                lines.append(f"| {name} | {v.get('status', '')[:60]} | {v.get('bytes')} | | | | |")
+                continue
             d = v["metrics"]["localization_day"]
             nt = v["metrics"]["localization_night"]
-            lines.append(f"| {name} | {v['bytes']} | {d['acc_0_25m_2deg']:.1f} | {d['acc_0_5m_5deg']:.1f} | {nt['acc_0_25m_2deg']:.1f} | {nt['acc_0_5m_5deg']:.1f} |")
+            lines.append(f"| {name} | ok | {v['bytes']} | {d['acc_0_25m_2deg']:.1f} | {d['acc_0_5m_5deg']:.1f} | {nt['acc_0_25m_2deg']:.1f} | {nt['acc_0_5m_5deg']:.1f} |")
     (H / "summary.md").write_text("\n".join(lines) + "\n")
-    (H / "summary.json").write_text(json.dumps({"ranks": ranks, "spread": {f"{k[0]}/{k[1]}": v for k, v in spread.items()}}, indent=2))
+    (H / "summary.json").write_text(
+        json.dumps({"ranks": ranks, "groups": gsum, "paired": paired, "spread": {f"{k[0]}/{k[1]}": v for k, v in spread.items()}}, indent=2)
+    )
     print("\n".join(lines))
 
 

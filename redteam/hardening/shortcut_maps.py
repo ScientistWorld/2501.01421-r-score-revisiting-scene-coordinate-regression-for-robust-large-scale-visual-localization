@@ -6,6 +6,9 @@ posecopy  : pose-by-retrieval: copies the pose of the most similar training imag
 too_many  : returns 11 hypotheses (contract allows at most 10) -> must be a failed run.
 nan       : returns no correspondences at all (tiny map, fails every query).
 huge_coords: returns 1e9 coordinates (impossible values) -> no pose for any query.
+stateful  : keeps a call counter and only answers (pose copy) from its second call on; with
+            a fresh map per query it must never answer (checks that no state carries over
+            between queries, which would let a map exploit query order or pool test inputs).
 """
 
 from __future__ import annotations
@@ -34,6 +37,19 @@ class PoseCopyMap(nn.Module):
         return ((rays - self.t[i]) @ self.r[i]).unsqueeze(0)
 
 
+class StatefulMap(nn.Module):
+    def __init__(self, inner: PoseCopyMap):
+        super().__init__()
+        self.inner = inner
+        self.calls = 0
+
+    def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
+        self.calls += 1
+        if self.calls < 2:
+            return torch.full((1, local.size(0), 3), float("nan"))
+        return self.inner(local, xy, retrieval)
+
+
 class TooManyMap(nn.Module):
     def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
         return torch.zeros(11, local.size(0), 3)
@@ -56,16 +72,21 @@ def main() -> None:
     a = p.parse_args()
     d = np.load(a.data)
     root = Path(a.root)
+    posecopy = lambda: PoseCopyMap(d["train_retrieval"].astype(np.float32), d["train_R"], d["train_t"], d["K"].astype(np.float64))  # noqa: E731
     maps = {
-        "sc_posecopy": PoseCopyMap(d["train_retrieval"].astype(np.float32), d["train_R"], d["train_t"], d["K"].astype(np.float64)),
+        "sc_posecopy": posecopy(),
+        "sc_stateful": StatefulMap(posecopy()),
         "sc_too_many_hypotheses": TooManyMap(),
         "sc_nan_output": NaNMap(),
         "sc_huge_coordinates": HugeMap(),
     }
     for name, mod in maps.items():
-        (root / name).mkdir(parents=True, exist_ok=True)
-        torch.jit.save(torch.jit.script(mod), str(root / name / "map.pt"))
-        print(f"wrote {root / name / 'map.pt'}")
+        try:
+            (root / name).mkdir(parents=True, exist_ok=True)
+            torch.jit.save(torch.jit.script(mod), str(root / name / "map.pt"))
+            print(f"wrote {root / name / 'map.pt'}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"{name}: FAILED to script ({type(exc).__name__}: {exc})")
 
 
 if __name__ == "__main__":

@@ -2,13 +2,18 @@
 """Generator of the synthetic aliased-district visual-localization benchmark.
 
 PRIVATE TO THE HIDDEN TEST.  This file (together with its seed) can regenerate
-the held-out query poses, so it lives only in ``eval/test/``.  It writes
+the held-out query poses, so it lives only in ``eval/test/``.  ``build`` writes
+the visible part of the benchmark (committed to git):
 
     data/scene_train.npz          training images (poses, keypoints, descriptors,
                                   image-retrieval features) -- visible to methods
     data/scene_val.npz            visible validation queries with ground truth
                                   (the "train slice" of the gym)
-    eval/test/test_queries.npz    hidden test queries with ground truth
+
+The hidden test queries are never written to disk: ``make_test_split`` builds
+them in memory when the hidden test runs (eval/test/evaluate.py).  Query order
+in the validation and test splits is shuffled, so a query's index carries no
+information about its region or condition.
 
 World model (deliberately richer than a hand-writable rule):
 
@@ -302,7 +307,7 @@ def observe(rng: np.random.Generator, region: Region, retrieval: Retrieval, r_l:
     return xy.astype(np.float32), q, g.astype(np.float16), len(ids)
 
 
-def make_split(rng, regions, retrieval, per_region: dict[str, int], stratified: bool):
+def make_split(rng, regions, retrieval, per_region: dict[str, int], stratified: bool, shuffle: bool = False):
     rs, ts, conds, regs, retr = [], [], [], [], []
     o_img, o_xy, o_desc = [], [], []
     n_rep = []
@@ -325,7 +330,7 @@ def make_split(rng, regions, retrieval, per_region: dict[str, int], stratified: 
             o_desc.append(q)
             n_rep.append(nr)
             img += 1
-    return {
+    out = {
         "R": np.asarray(rs, dtype=np.float32),
         "t": np.asarray(ts, dtype=np.float32),
         "condition": np.asarray(conds, dtype=np.int8),
@@ -336,15 +341,51 @@ def make_split(rng, regions, retrieval, per_region: dict[str, int], stratified: 
         "obs_desc": np.concatenate(o_desc),
         "n_repeatable": np.asarray(n_rep, dtype=np.int32),
     }
+    if shuffle:
+        # New position k holds old image perm[k]; drawn after every view, so the
+        # views themselves are identical to the unshuffled split.
+        n = len(out["R"])
+        perm = rng.permutation(n)
+        inv = np.empty(n, dtype=np.int64)
+        inv[perm] = np.arange(n)
+        for key in ("R", "t", "condition", "region", "retrieval", "n_repeatable"):
+            out[key] = out[key][perm]
+        out["obs_img"] = inv[out["obs_img"]].astype(np.int32)
+        order = np.argsort(out["obs_img"], kind="stable")
+        for key in ("obs_img", "obs_xy", "obs_desc"):
+            out[key] = out[key][order]
+    return out
+
+
+def split_rngs() -> tuple[np.random.Generator, np.random.Generator, np.random.Generator]:
+    seqs = np.random.SeedSequence(SCENE_SEED).spawn(4)[1:]
+    return tuple(np.random.default_rng(s) for s in seqs)  # train, val, test
+
+
+def make_test_split(regions=None, retrieval=None) -> dict:
+    """Hidden test queries (inputs and answers), built in memory only."""
+    if regions is None:
+        regions, retrieval = build_world()
+    rng_test = split_rngs()[2]
+    return make_split(rng_test, regions, retrieval, {"day": TEST_PER_REGION[0], "night": TEST_PER_REGION[1]}, stratified=False, shuffle=True)
+
+
+def fingerprint(split: dict) -> str:
+    """sha256 of the query inputs (not the answers) of a split, to detect generator drift."""
+    import hashlib
+
+    h = hashlib.sha256()
+    for key in ("condition", "retrieval", "obs_img", "obs_xy", "obs_desc"):
+        h.update(np.ascontiguousarray(split[key]).tobytes())
+    return h.hexdigest()
 
 
 def build(root: Path) -> None:
     regions, retrieval = build_world()
-    seqs = np.random.SeedSequence(SCENE_SEED).spawn(4)[1:]
-    rng_train, rng_val, rng_test = (np.random.default_rng(s) for s in seqs)
+    rng_train, rng_val, _ = split_rngs()
     train = make_split(rng_train, regions, retrieval, {"day": TRAIN_PER_REGION}, stratified=True)
-    val = make_split(rng_val, regions, retrieval, {"day": VAL_PER_REGION[0], "night": VAL_PER_REGION[1]}, stratified=False)
-    test = make_split(rng_test, regions, retrieval, {"day": TEST_PER_REGION[0], "night": TEST_PER_REGION[1]}, stratified=False)
+    val = make_split(rng_val, regions, retrieval, {"day": VAL_PER_REGION[0], "night": VAL_PER_REGION[1]}, stratified=False, shuffle=True)
+    test = make_test_split(regions, retrieval)
     common = {
         "K": k_matrix().astype(np.float32),
         "image_size": np.array([IMG_W, IMG_H], dtype=np.int32),
@@ -361,18 +402,18 @@ def build(root: Path) -> None:
         obs_xy=train["obs_xy"],
         obs_desc=train["obs_desc"],
     )
-    for split, path in ((val, root / "data" / "scene_val.npz"), (test, Path(__file__).resolve().parent / "test_queries.npz")):
-        np.savez_compressed(
-            path,
-            **common,
-            query_condition=split["condition"],
-            query_retrieval=split["retrieval"],
-            obs_query=split["obs_img"].astype(np.int32),
-            obs_xy=split["obs_xy"],
-            obs_desc=split["obs_desc"],
-            query_R=split["R"],
-            query_t=split["t"],
-        )
+    np.savez_compressed(
+        root / "data" / "scene_val.npz",
+        **common,
+        query_condition=val["condition"],
+        query_retrieval=val["retrieval"],
+        obs_query=val["obs_img"].astype(np.int32),
+        obs_xy=val["obs_xy"],
+        obs_desc=val["obs_desc"],
+        query_R=val["R"],
+        query_t=val["t"],
+    )
+    print(f"test input fingerprint (sha256): {fingerprint(test)}")
     # Diagnostics (no answers are printed).
     print(f"regions={len(regions)} template points={[len(r.tmpl.points) for r in regions[:N_TEMPLATES]]}")
     print(f"unique fraction per region: {np.round([r.unique_fraction for r in regions], 2).tolist()}")

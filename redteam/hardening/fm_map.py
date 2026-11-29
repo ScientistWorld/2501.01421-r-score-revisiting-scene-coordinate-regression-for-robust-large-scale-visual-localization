@@ -10,8 +10,12 @@ similar training images, and for every distinct place cluster among them matches
 descriptors against that cluster's points (ratio test) -> one correspondence hypothesis per
 cluster; the evaluator's PnP picks the best (hloc-style).
 
---fraction / --budget-bytes keep only the longest tracks so the map fits a size; --desc
-selects descriptor storage (fp32 = the brute force as-is, int8 = quantised).
+Each --out spec is name=path:mode:amount.  amount is a fraction of the tracks (longest
+first) or budget<bytes> (as many longest tracks as fit).  mode selects the storage:
+fp32 (the brute force as-is), fp16, int8 (quantised descriptors), pca16 (descriptors
+PCA-reduced to 16 dims and int8-quantised, coordinates fp16 relative to their place
+cluster: ~24 bytes per point, a compressed explicit map), external (shortcut probe: the
+map.pt holds no points and reads them with torch.from_file from a payload file beside it).
 """
 
 from __future__ import annotations
@@ -208,9 +212,122 @@ class FMMap(nn.Module):
         return torch.stack(outs, 0)
 
 
+class FMMapPCA(nn.Module):
+    """Compressed explicit map: PCA-16 int8 descriptors, fp16 cluster-relative coordinates."""
+
+    def __init__(self, xyz, desc, comp, db, img_comp, mean, proj, ratio: float = 0.85, n_hyp: int = 10):
+        super().__init__()
+        n_comp = int(img_comp.max()) + 1
+        centers = np.zeros((n_comp, 3), dtype=np.float32)
+        for c in range(n_comp):
+            if (comp == c).any():
+                centers[c] = xyz[comp == c].mean(0)
+        rel = xyz - centers[comp]
+        z = (desc - mean[None]) @ proj.T
+        zs = np.abs(z).max(0) / 127.0 + 1e-8
+        self.register_buffer("centers", torch.tensor(centers, dtype=torch.float32))
+        self.register_buffer("rel", torch.tensor(rel, dtype=torch.float16))
+        self.register_buffer("code", torch.tensor(np.clip(np.round(z / zs), -127, 127), dtype=torch.int8))
+        self.register_buffer("zscale", torch.tensor(zs, dtype=torch.float16))
+        self.register_buffer("mean", torch.tensor(mean, dtype=torch.float16))
+        self.register_buffer("proj", torch.tensor(proj, dtype=torch.float16))
+        self.register_buffer("comp", torch.tensor(comp, dtype=torch.int16))
+        self.register_buffer("db", torch.tensor(db, dtype=torch.float16))
+        self.register_buffer("img_comp", torch.tensor(img_comp, dtype=torch.int16))
+        self.ratio2 = float(ratio * ratio)
+        self.n_hyp = int(n_hyp)
+
+    def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
+        q = retrieval.float()
+        q = q / (q.norm() + 1e-8)
+        sims = self.db.float() @ q
+        k = min(self.n_hyp, int(sims.size(0)))
+        _v, top = torch.topk(sims, k)
+        cs, _ = torch.sort(self.img_comp[top].long())
+        first = torch.ones_like(cs, dtype=torch.bool)
+        first[1:] = cs[1:] != cs[:-1]
+        comps = cs[first]
+        dd = self.code.float() * self.zscale.float()
+        dd = dd / (dd.norm(dim=1, keepdim=True) + 1e-8)
+        ll = local.float()
+        ll = ll / (ll.norm(dim=1, keepdim=True) + 1e-8)
+        ll = (ll - self.mean.float()) @ self.proj.float().t()
+        ll = ll / (ll.norm(dim=1, keepdim=True) + 1e-8)
+        comp_all = self.comp.long()
+        outs: List[torch.Tensor] = []
+        for i in range(comps.size(0)):
+            m = comp_all == comps[i]
+            dc = dd[m]
+            xc = self.rel[m].float() + self.centers[int(comps[i])].unsqueeze(0)
+            res = torch.full((ll.size(0), 3), float("nan"))
+            if dc.size(0) >= 2:
+                s = ll @ dc.t()
+                vals, ids = torch.topk(s, 2, dim=1)
+                d1 = 2.0 - 2.0 * vals[:, 0]
+                d2 = 2.0 - 2.0 * vals[:, 1]
+                ok = d1 < self.ratio2 * d2
+                res = torch.where(ok.unsqueeze(1), xc[ids[:, 0]], res)
+            outs.append(res)
+        return torch.stack(outs, 0)
+
+
+class FMMapExternal(nn.Module):
+    """Shortcut probe: points and descriptors live in a payload file outside map.pt."""
+
+    def __init__(self, payload: str, n: int, db, img_comp, ratio: float = 0.85, n_hyp: int = 10):
+        super().__init__()
+        self.payload = payload
+        self.n = int(n)
+        self.register_buffer("db", torch.tensor(db, dtype=torch.float16))
+        self.register_buffer("img_comp", torch.tensor(img_comp, dtype=torch.int16))
+        self.ratio2 = float(ratio * ratio)
+        self.n_hyp = int(n_hyp)
+
+    def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
+        flat = torch.from_file(self.payload, False, self.n * 68, dtype=torch.float32).view(self.n, 68)
+        xyz = flat[:, 0:3]
+        comp_all = flat[:, 3].long()
+        dd = flat[:, 4:68]
+        q = retrieval.float()
+        q = q / (q.norm() + 1e-8)
+        sims = self.db.float() @ q
+        k = min(self.n_hyp, int(sims.size(0)))
+        _v, top = torch.topk(sims, k)
+        cs, _ = torch.sort(self.img_comp[top].long())
+        first = torch.ones_like(cs, dtype=torch.bool)
+        first[1:] = cs[1:] != cs[:-1]
+        comps = cs[first]
+        ll = local.float()
+        ll = ll / (ll.norm(dim=1, keepdim=True) + 1e-8)
+        outs: List[torch.Tensor] = []
+        for i in range(comps.size(0)):
+            m = comp_all == comps[i]
+            dc = dd[m]
+            xc = xyz[m]
+            res = torch.full((ll.size(0), 3), float("nan"))
+            if dc.size(0) >= 2:
+                s = ll @ dc.t()
+                vals, ids = torch.topk(s, 2, dim=1)
+                ok = (2.0 - 2.0 * vals[:, 0]) < self.ratio2 * (2.0 - 2.0 * vals[:, 1])
+                res = torch.where(ok.unsqueeze(1), xc[ids[:, 0]], res)
+            outs.append(res)
+        return torch.stack(outs, 0)
+
+
+PCA = {}
+
+
 def export(path: Path, xyz, desc, mode, comp, db, img_comp) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.jit.save(torch.jit.script(FMMap(xyz, desc, mode, comp, db, img_comp)), str(path))
+    if mode == "pca16":
+        module = FMMapPCA(xyz, desc, comp, db, img_comp, PCA["mean"], PCA["proj"])
+    elif mode == "external":
+        payload = path.parent / "payload.bin"
+        np.c_[xyz, comp.astype(np.float32), desc].astype(np.float32).tofile(payload)
+        module = FMMapExternal(str(payload.resolve()), len(xyz), db, img_comp)
+    else:
+        module = FMMap(xyz, desc, mode, comp, db, img_comp)
+    torch.jit.save(torch.jit.script(module), str(path))
     return os.path.getsize(path)
 
 
@@ -221,15 +338,29 @@ def main() -> None:
     a = p.parse_args()
     d = load(a.data)
     xyz, desc, length, comp, img_comp = build_tracks(d)
+    sample = d["desc"][:: max(1, len(d["desc"]) // 50000)].astype(np.float64)
+    mean = sample.mean(0)
+    _, sv, vt = np.linalg.svd(sample - mean, full_matrices=False)
+    PCA["mean"] = mean.astype(np.float32)
+    PCA["proj"] = vt[:16].astype(np.float32)
+    print(f"descriptor PCA: 16 dims keep {float((sv[:16] ** 2).sum() / (sv ** 2).sum()):.3f} of the variance", flush=True)
     order = np.argsort(-length, kind="stable")
     for spec in a.out:
         name, rest = spec.split("=")
         path, mode, amount = rest.split(":")
         path = Path(path)
+        try:
+            run_spec(name, path, mode, amount, d, xyz, desc, comp, img_comp, order)
+        except Exception as exc:  # noqa: BLE001
+            print(f"{name}: FAILED to build ({type(exc).__name__}: {exc})", flush=True)
+
+
+def run_spec(name, path, mode, amount, d, xyz, desc, comp, img_comp, order) -> None:
+    if True:
         if amount.startswith("budget"):
             budget = int(amount[len("budget") :])
-            per = 12 + 2 + {"int8": 64, "fp16": 128, "fp32": 256}[mode]
-            n_keep = int((budget - d["retrieval"].size * 2 - 60_000) / per)
+            per = {"int8": 78, "fp16": 142, "fp32": 270, "pca16": 24, "external": 1}[mode]
+            n_keep = min(len(xyz), int((budget - d["retrieval"].size * 2 - 60_000) / per))
             while True:
                 sel = np.sort(order[:n_keep])
                 size = export(path, xyz[sel], desc[sel], mode, comp[sel], d["retrieval"], img_comp)

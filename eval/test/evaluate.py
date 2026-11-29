@@ -2,37 +2,48 @@
 """Hidden test-slice evaluator.
 
 Scores every method on disk: each directory ``checkpoints/<method>/`` that holds a
-``map.pt`` (plus the reference rows, which are always reported).  For every
-method it
+``map.pt``, plus the reference rows, which are always reported (as failed runs
+if their map is missing).  Nothing written by a method other than ``map.pt`` is
+read.  For every method:
 
-1. measures the size of ``map.pt`` in bytes (the whole deployable scene
-   representation) and fails the run if it exceeds the fixed budget;
-2. loads it as a TorchScript module and calls it on each hidden test query
-   with only the query's inputs (local descriptors, keypoints, retrieval
-   feature);
-3. solves the camera pose itself from the returned 2D-3D correspondence
+1. the evaluator measures the size of ``map.pt`` in bytes (the whole deployable
+   scene representation) and fails the run if it exceeds the fixed budget;
+2. a worker subprocess (one per method, so a crashing map cannot take other
+   methods down) builds the hidden test queries in memory from the private
+   generator -- no test file exists on disk -- and rejects maps that contain
+   file-reading operators (a map may not load extra data from outside
+   ``map.pt``);
+3. for each query, the worker loads a fresh copy of the TorchScript map (no
+   state carries over between queries) and calls it with that query's inputs
+   only (local descriptors, keypoints, retrieval feature);
+4. it solves the camera pose itself from the returned 2D-3D correspondence
    hypotheses with a fixed PnP-RANSAC, keeping the hypothesis with the most
    inliers;
-4. only then loads the ground truth and computes the pose errors.
+5. only after the map has returned for every query does it rebuild the answers
+   in memory and compute the pose errors.
 
-A method that cannot be loaded, exceeds the budget, or violates the output
-contract is a failed run and receives the worst value of every metric.
-Nothing written by the method other than ``map.pt`` is read.
+A method that cannot be loaded, exceeds the budget, uses a forbidden operator,
+crashes, or violates the output contract is a failed run and receives the worst
+value of every metric.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import io
 import json
+import secrets
+import subprocess
+import sys
+import zipfile
 from pathlib import Path
 
-import cv2
 import numpy as np
-import torch
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-TEST_FILE = HERE / "test_queries.npz"
+GENERATOR = HERE / "build_benchmark.py"
 
 MAP_FILE = "map.pt"
 MAP_BUDGET_BYTES = 1_500_000
@@ -41,6 +52,8 @@ PNP_ITERATIONS = 2000
 PNP_THRESHOLD_PX = 10.0
 PNP_CONFIDENCE = 0.999
 MIN_CORRESPONDENCES = 4
+FORBIDDEN_OPS = ("from_file",)  # TorchScript operators that read or map files
+EXPECTED_TEST_SHA256 = ""  # fingerprint of the hidden test inputs (set from the reference run)
 REFERENCE_METHODS = (
     "rscore",
     "glace",
@@ -62,30 +75,99 @@ class ContractError(RuntimeError):
     pass
 
 
-def load_inputs(path: Path) -> dict:
-    d = np.load(path)
-    obs_q = d["obs_query"].astype(np.int64)
+# ----------------------------------------------------------------------------- hidden queries
+
+
+def _generator():
+    spec = importlib.util.spec_from_file_location("_hidden_test_generator", GENERATOR)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def build_inputs() -> dict:
+    """Hidden test inputs only; the answers are dropped here and rebuilt after the method ran."""
+    gen = _generator()
+    split = gen.make_test_split()
+    fp = gen.fingerprint(split)
+    obs_q = split["obs_img"].astype(np.int64)
     order = np.argsort(obs_q, kind="stable")
-    n_q = len(d["query_condition"])
-    bounds = np.searchsorted(obs_q[order], np.arange(n_q + 1))
-    scale = float(d["desc_scale"])
-    return {
-        "K": d["K"].astype(np.float64),
-        "condition": d["query_condition"].astype(np.int64),
-        "retrieval": d["query_retrieval"].astype(np.float32),
-        "xy": d["obs_xy"][order].astype(np.float32),
-        "desc": (d["obs_desc"][order].astype(np.float32) / scale),
-        "bounds": bounds,
+    n_q = len(split["condition"])
+    inputs = {
+        "K": gen.k_matrix().astype(np.float32).astype(np.float64),
+        "condition": split["condition"].astype(np.int64),
+        "retrieval": split["retrieval"].astype(np.float32),
+        "xy": split["obs_xy"][order].astype(np.float32),
+        "desc": split["obs_desc"][order].astype(np.float32) / np.float32(gen.DESC_SCALE),
+        "bounds": np.searchsorted(obs_q[order], np.arange(n_q + 1)),
         "n": n_q,
+        "fingerprint": fp,
     }
+    del split
+    return inputs
 
 
-def load_answers(path: Path) -> tuple[np.ndarray, np.ndarray]:
-    d = np.load(path)
-    return d["query_R"].astype(np.float64), d["query_t"].astype(np.float64)
+def build_answers(fingerprint: str) -> tuple[np.ndarray, np.ndarray]:
+    gen = _generator()
+    split = gen.make_test_split()
+    if gen.fingerprint(split) != fingerprint:
+        raise RuntimeError("hidden test generator is not deterministic")
+    return split["R"].astype(np.float64), split["t"].astype(np.float64)
+
+
+# ----------------------------------------------------------------------------- map protocol
+
+
+def archive_problems(raw: bytes) -> list[str]:
+    """Checked BEFORE the map is loaded (loading runs the map's own __setstate__ code)."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            members = [zf.read(info) for info in zf.infolist()]
+    except Exception as exc:  # noqa: BLE001
+        return [f"not a readable TorchScript archive ({type(exc).__name__})"]
+    found = set()
+    for data in [raw] + members:
+        for op in FORBIDDEN_OPS:
+            if op.encode() in data:
+                found.add(f"'{op}' in archive")
+    return sorted(found)
+
+
+def forbidden_ops(module) -> list[str]:
+    import torch
+
+    found: set[str] = set()
+
+    def walk(block) -> None:
+        for node in block.nodes():
+            kind = node.kind()
+            if any(op in kind for op in FORBIDDEN_OPS):
+                found.add(kind)
+            for sub in node.blocks():
+                walk(sub)
+
+    for _name, sub in module.named_modules():
+        try:
+            names = list(sub._c._method_names())
+        except Exception:  # noqa: BLE001
+            names = ["forward"]
+        for meth in names:
+            try:
+                graph = sub._c._get_method(meth).graph.copy()
+                torch._C._jit_pass_inline(graph)
+                walk(graph)
+            except Exception:  # noqa: BLE001
+                continue
+    try:
+        walk(module.inlined_graph)
+    except Exception:  # noqa: BLE001
+        pass
+    return sorted(found)
 
 
 def solve_pose(pts3d: np.ndarray, xy: np.ndarray, k: np.ndarray):
+    import cv2
+
     ok = np.isfinite(pts3d).all(axis=1) & (np.abs(pts3d) < 1e6).all(axis=1)
     if ok.sum() < MIN_CORRESPONDENCES:
         return None
@@ -117,11 +199,13 @@ def solve_pose(pts3d: np.ndarray, xy: np.ndarray, k: np.ndarray):
     return len(inl), r, tvec.reshape(3)
 
 
-def run_map(module, q: dict, idx: int):
+def run_query(module, q: dict, idx: int):
+    import torch
+
     lo, hi = q["bounds"][idx], q["bounds"][idx + 1]
-    local = torch.from_numpy(q["desc"][lo:hi])
-    xy = torch.from_numpy(q["xy"][lo:hi])
-    retr = torch.from_numpy(q["retrieval"][idx])
+    local = torch.from_numpy(q["desc"][lo:hi].copy())
+    xy = torch.from_numpy(q["xy"][lo:hi].copy())
+    retr = torch.from_numpy(q["retrieval"][idx].copy())
     with torch.no_grad():
         out = module(local, xy, retr)
     if not isinstance(out, torch.Tensor):
@@ -156,43 +240,81 @@ def failed_metrics() -> dict[str, dict[str, float]]:
     return {exp: dict(worst) for exp in EXPERIMENTS}
 
 
-def score_map(path: Path, inputs: dict, answers_path: Path, enforce_budget: bool = True) -> tuple[dict, str]:
-    """Return ({experiment: metrics}, status)."""
-    if not path.is_file():
-        return failed_metrics(), "failed: no map.pt"
-    size = path.stat().st_size
-    if enforce_budget and size > MAP_BUDGET_BYTES:
-        return failed_metrics(), f"failed: map.pt is {size} bytes > budget {MAP_BUDGET_BYTES}"
+def worker(map_path: Path, per_query: str | None) -> dict:
+    """Score one map (no budget check here; the parent enforces it). Returns a result record."""
+    import cv2
+    import torch
+
+    torch.set_num_threads(1)
+    cv2.setNumThreads(1)
+    raw = map_path.read_bytes()
+    size = len(raw)
+    bad = archive_problems(raw)
+    if bad:
+        return {"status": f"failed: forbidden content {bad}"}
     try:
-        module = torch.jit.load(str(path), map_location="cpu")
-        module.eval()
+        module = torch.jit.load(io.BytesIO(raw), map_location="cpu")
     except Exception as exc:  # noqa: BLE001
-        return failed_metrics(), f"failed: cannot load TorchScript map ({type(exc).__name__})"
+        return {"status": f"failed: cannot load TorchScript map ({type(exc).__name__})"}
+    bad = forbidden_ops(module)
+    if bad:
+        return {"status": f"failed: forbidden operator(s) {bad}"}
+    del module
+    q = build_inputs()
     poses = []
     try:
-        for i in range(inputs["n"]):
-            poses.append(run_map(module, inputs, i))
+        for i in range(q["n"]):
+            module = torch.jit.load(io.BytesIO(raw), map_location="cpu")  # fresh copy per query
+            module.eval()
+            poses.append(run_query(module, q, i))
+            del module
     except ContractError as exc:
-        return failed_metrics(), f"failed: {exc}"
+        return {"status": f"failed: {exc}"}
     except Exception as exc:  # noqa: BLE001
-        return failed_metrics(), f"failed: map raised {type(exc).__name__}: {str(exc)[:200]}"
-    del module
-    # Ground truth is read only after the method has finished.
-    r_gt, t_gt = load_answers(answers_path)
-    terr = np.full(inputs["n"], np.inf)
-    rerr = np.full(inputs["n"], np.inf)
+        return {"status": f"failed: map raised {type(exc).__name__}: {str(exc)[:200]}"}
+    # The answers are rebuilt only now, after the map has returned for every query.
+    r_gt, t_gt = build_answers(q["fingerprint"])
+    terr = np.full(q["n"], np.inf)
+    rerr = np.full(q["n"], np.inf)
     for i, best in enumerate(poses):
         if best is not None:
             terr[i], rerr[i] = pose_errors(best[1], best[2], r_gt[i], t_gt[i])
-    out = {}
+    metrics = {}
     for exp, cond in EXPERIMENTS.items():
-        m = inputs["condition"] == cond
-        metrics = {}
-        for name, (tt, rt) in THRESHOLDS.items():
-            metrics[name] = float(np.mean((terr[m] < tt) & (rerr[m] < rt)) * 100.0)
-        metrics["map_size_mb"] = size / 1e6
-        out[exp] = metrics
-    return out, "ok"
+        m = q["condition"] == cond
+        out = {name: float(np.mean((terr[m] < tt) & (rerr[m] < rt)) * 100.0) for name, (tt, rt) in THRESHOLDS.items()}
+        out["map_size_mb"] = size / 1e6
+        metrics[exp] = out
+    if per_query:
+        np.savez_compressed(per_query, terr=terr, rerr=rerr, condition=q["condition"])
+    return {"status": "ok", "metrics": metrics, "fingerprint": q["fingerprint"]}
+
+
+def score_method(map_path: Path, per_query: str | None = None) -> tuple[dict, str, str | None]:
+    if not map_path.is_file():
+        return failed_metrics(), "failed: no map.pt", None
+    size = map_path.stat().st_size
+    if size > MAP_BUDGET_BYTES:
+        return failed_metrics(), f"failed: map.pt is {size} bytes > budget {MAP_BUDGET_BYTES}", None
+    nonce = secrets.token_hex(16)  # the map cannot know it, so it cannot forge a result line
+    cmd = [sys.executable, str(Path(__file__).resolve()), "--worker", str(map_path), "--nonce", nonce]
+    if per_query:
+        cmd += ["--per-query", per_query]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    rec = None
+    tag = f"RESULT {nonce} "
+    for line in proc.stdout.splitlines():
+        if line.startswith(tag):
+            rec = json.loads(line[len(tag) :])
+    if rec is None or proc.returncode != 0:
+        tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or [""]
+        return failed_metrics(), f"failed: evaluation worker exited with code {proc.returncode} ({tail[0][:160]})", None
+    if rec["status"] != "ok":
+        return failed_metrics(), rec["status"], None
+    metrics = rec["metrics"]
+    for exp in EXPERIMENTS:  # recompute the size from the file the parent measured
+        metrics[exp]["map_size_mb"] = size / 1e6
+    return metrics, "ok", rec.get("fingerprint")
 
 
 def discover_methods(maps_root: Path) -> list[str]:
@@ -208,31 +330,51 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--maps-root", default=str(ROOT / "checkpoints"))
     p.add_argument("--output", default=str(ROOT / "scoring" / "scores_test.json"))
+    p.add_argument("--worker", help=argparse.SUPPRESS)
+    p.add_argument("--per-query", help=argparse.SUPPRESS)
+    p.add_argument("--nonce", default="", help=argparse.SUPPRESS)
+    p.add_argument("--per-query-dir", help="diagnostics: save per-query pose errors of each method here")
     a = p.parse_args()
-    torch.set_num_threads(1)
-    cv2.setNumThreads(1)
-    if not TEST_FILE.is_file():
-        import build_benchmark  # noqa: PLC0415  (private generator, same directory)
+    if a.worker:
+        try:
+            rec = worker(Path(a.worker), a.per_query)
+        except Exception as exc:  # noqa: BLE001
+            rec = {"status": f"failed: evaluation error {type(exc).__name__}: {str(exc)[:200]}"}
+        print(f"RESULT {a.nonce} " + json.dumps(rec), flush=True)
+        return
 
-        build_benchmark.build(ROOT)
-    inputs = load_inputs(TEST_FILE)
     maps_root = Path(a.maps_root)
     scores = {
         exp: {
             "slice": "test",
-            "num_queries": int((inputs["condition"] == cond).sum()),
+            "num_queries": None,
             "map_budget_mb": MAP_BUDGET_BYTES / 1e6,
             "results": {},
             "_status": {},
         }
-        for exp, cond in EXPERIMENTS.items()
+        for exp in EXPERIMENTS
     }
+    fingerprints = set()
     for name in discover_methods(maps_root):
-        metrics, status = score_map(maps_root / name / MAP_FILE, inputs, TEST_FILE)
+        pq = str(Path(a.per_query_dir) / f"{name}.npz") if a.per_query_dir else None
+        if pq:
+            Path(a.per_query_dir).mkdir(parents=True, exist_ok=True)
+        metrics, status, fp = score_method(maps_root / name / MAP_FILE, pq)
+        if fp:
+            fingerprints.add(fp)
         for exp in EXPERIMENTS:
             scores[exp]["results"][name] = metrics[exp]
             scores[exp]["_status"][name] = status
         print(f"[test] {name}: {status} " + json.dumps({e: metrics[e] for e in EXPERIMENTS}), flush=True)
+    gen = _generator()
+    n_regions = gen.N_TEMPLATES * gen.N_COPIES
+    scores["localization_day"]["num_queries"] = n_regions * gen.TEST_PER_REGION[0]
+    scores["localization_night"]["num_queries"] = n_regions * gen.TEST_PER_REGION[1]
+    for fp in fingerprints:
+        if EXPECTED_TEST_SHA256 and fp != EXPECTED_TEST_SHA256:
+            print(f"WARNING: hidden test inputs fingerprint {fp} != expected {EXPECTED_TEST_SHA256}; the generator output changed (library version?)", flush=True)
+        else:
+            print(f"hidden test inputs fingerprint: {fp}", flush=True)
     out = Path(a.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"experiments": scores}, indent=2))

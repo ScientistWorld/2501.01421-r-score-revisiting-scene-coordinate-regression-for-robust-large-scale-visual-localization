@@ -35,6 +35,7 @@ def main() -> None:
     p.add_argument("--hypotheses", type=int)
     p.add_argument("--seed", type=int)
     p.add_argument("--desc-aug", type=float)
+    p.add_argument("--export", choices=["fp16", "int8"])
     p.add_argument("--reexport-from")
     p.add_argument("--cpu", action="store_true")
     a = p.parse_args()
@@ -47,13 +48,15 @@ def main() -> None:
         cfg = TrainConfig(**state["config"])
         if a.hypotheses is not None:
             cfg.hypotheses = a.hypotheses
+        if a.export is not None:
+            cfg.export = a.export
         net = SCRNet(data["obs_desc"].shape[1], state["codes"].shape[1], cfg.width, state["centers"], cfg.blocks, cfg.refine)
         net.load_state_dict(state["net"])
         codes = state["codes"]
         stats = state["stats"]
     else:
         cfg = TrainConfig(variant=a.variant, **VARIANTS[a.variant])
-        for key in ("steps", "batch_size", "width", "hypotheses", "seed", "desc_aug"):
+        for key in ("steps", "batch_size", "width", "hypotheses", "seed", "desc_aug", "export"):
             val = getattr(a, key)
             if val is not None:
                 setattr(cfg, key, val)
@@ -72,11 +75,11 @@ def main() -> None:
         )
 
     if cfg.own_code:
-        size = export_map(net, None, None, 1, True, str(out / "map.pt"))
+        size = export_map(net, None, None, 1, True, str(out / "map.pt"), cfg.export)
     elif cfg.codes == "retrieval":
-        size = export_map(net, None, data["retrieval"], cfg.hypotheses, False, str(out / "map.pt"))
+        size = export_map(net, None, data["retrieval"], cfg.hypotheses, False, str(out / "map.pt"), cfg.export)
     else:
-        size = export_map(net, codes, data["retrieval"], cfg.hypotheses, False, str(out / "map.pt"))
+        size = export_map(net, codes, data["retrieval"], cfg.hypotheses, False, str(out / "map.pt"), cfg.export)
 
     # Fidelity check of the exported fp16 map against the training network on one training image.
     module = torch.jit.load(str(out / "map.pt"), map_location="cpu")

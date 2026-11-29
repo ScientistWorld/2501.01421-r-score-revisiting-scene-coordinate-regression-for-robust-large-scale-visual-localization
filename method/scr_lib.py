@@ -14,7 +14,9 @@ Paper components implemented here (arXiv 2501.01421):
   * AdamW (weight decay 0.01) with a one-cycle schedule (peak 3e-3, warm-up 4%) (Sec. 4.3, A.5),
   * test time: top-10 retrieved training images' global codes as hypotheses; the
     evaluator's PnP-RANSAC keeps the hypothesis with most inliers,
-  * weights stored in half precision, camera cluster centres in single precision (A.5).
+  * weights stored in half precision, camera cluster centres in single precision (A.5);
+    optional per-channel int8 weight storage (the paper's suggested quantisation, Supp. C)
+    is available as ``export="int8"`` but is not part of the reference.
 """
 
 from __future__ import annotations
@@ -246,11 +248,31 @@ class HalfLinear(nn.Module):
         return F.linear(x, self.weight.float(), self.bias.float())
 
 
-class HalfResBlock(nn.Module):
-    def __init__(self, blk: ResBlock):
+class Int8Linear(nn.Module):
+    """Per-output-channel symmetric int8 weights, fp16 scales and bias."""
+
+    def __init__(self, lin: nn.Linear):
         super().__init__()
-        self.l1 = HalfLinear(blk.l1)
-        self.l2 = HalfLinear(blk.l2)
+        w = lin.weight.detach().cpu().float()
+        scale = (w.abs().amax(dim=1).clamp(min=1e-8) / 127.0).to(torch.float16)
+        q = torch.round(w / scale.float().unsqueeze(1)).clamp(-127, 127).to(torch.int8)
+        self.register_buffer("weight", q)
+        self.register_buffer("scale", scale.clone())
+        self.register_buffer("bias", lin.bias.detach().cpu().to(torch.float16).clone())
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return F.linear(x, self.weight.float() * self.scale.float().unsqueeze(1), self.bias.float())
+
+
+def _qlin(lin: nn.Linear, quant: str) -> nn.Module:
+    return Int8Linear(lin) if quant == "int8" else HalfLinear(lin)
+
+
+class HalfResBlock(nn.Module):
+    def __init__(self, blk: ResBlock, quant: str = "fp16"):
+        super().__init__()
+        self.l1 = _qlin(blk.l1, quant)
+        self.l2 = _qlin(blk.l2, quant)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return torch.relu(x + self.l2(torch.relu(self.l1(x))))
@@ -284,15 +306,15 @@ class _HypothesisMixin(nn.Module):
 
 
 class SCRMapRefine(_HypothesisMixin):
-    def __init__(self, net: SCRNet, codes, db, n_hyp: int, own_code: bool):
+    def __init__(self, net: SCRNet, codes, db, n_hyp: int, own_code: bool, quant: str = "fp16"):
         super().__init__()
         assert net.refine
-        self.inp = HalfLinear(net.inp)
-        self.blocks1 = nn.ModuleList([HalfResBlock(b) for b in net.blocks1])
-        self.logits = HalfLinear(net.logits)
+        self.inp = _qlin(net.inp, quant)
+        self.blocks1 = nn.ModuleList([HalfResBlock(b, quant) for b in net.blocks1])
+        self.logits = _qlin(net.logits, quant)
         self.offset = HalfLinear(net.offset)
-        self.pe_proj = HalfLinear(net.pe_proj)
-        self.blocks2 = nn.ModuleList([HalfResBlock(b) for b in net.blocks2])
+        self.pe_proj = _qlin(net.pe_proj, quant)
+        self.blocks2 = nn.ModuleList([HalfResBlock(b, quant) for b in net.blocks2])
         self.refine_out = HalfLinear(net.refine_out)
         self.register_buffer("centers", net.centers.detach().cpu().float().clone())
         self.register_buffer("periods", net.periods.detach().cpu().float().clone())
@@ -316,12 +338,12 @@ class SCRMapRefine(_HypothesisMixin):
 
 
 class SCRMapPlain(_HypothesisMixin):
-    def __init__(self, net: SCRNet, codes, db, n_hyp: int, own_code: bool):
+    def __init__(self, net: SCRNet, codes, db, n_hyp: int, own_code: bool, quant: str = "fp16"):
         super().__init__()
         assert not net.refine
-        self.inp = HalfLinear(net.inp)
-        self.blocks1 = nn.ModuleList([HalfResBlock(b) for b in net.blocks1])
-        self.logits = HalfLinear(net.logits)
+        self.inp = _qlin(net.inp, quant)
+        self.blocks1 = nn.ModuleList([HalfResBlock(b, quant) for b in net.blocks1])
+        self.logits = _qlin(net.logits, quant)
         self.offset = HalfLinear(net.offset)
         self.register_buffer("centers", net.centers.detach().cpu().float().clone())
         self.init_codes(codes, db, n_hyp, own_code)
@@ -337,10 +359,10 @@ class SCRMapPlain(_HypothesisMixin):
         return torch.softmax(self.logits(h), dim=-1) @ self.centers + self.offset(h)
 
 
-def export_map(net: SCRNet, codes, db, n_hyp: int, own_code: bool, path: str) -> int:
+def export_map(net: SCRNet, codes, db, n_hyp: int, own_code: bool, path: str, quant: str = "fp16") -> int:
     net = net.cpu().eval()
     cls = SCRMapRefine if net.refine else SCRMapPlain
-    module = torch.jit.script(cls(net, codes, db, n_hyp, own_code))
+    module = torch.jit.script(cls(net, codes, db, n_hyp, own_code, quant))
     torch.jit.save(module, path)
     import os
 
@@ -372,12 +394,13 @@ class TrainConfig:
     batch_size: int = 16384
     width: int = 128
     blocks: int = 3
-    global_dim: int = 64
+    global_dim: int = 128  # = retrieval-feature dimension, as in the paper (fair comparison, Supp. A.2)
     clusters: int = 50
     gaussian_sigma: float = 0.1
     keep_prob: float = 0.5
     hypotheses: int = 10
     desc_aug: float = 0.0  # extra photometric descriptor augmentation (not part of the paper)
+    export: str = "fp16"  # fp16 (paper, Supp. A.5) | int8 (not part of the reference)
     seed: int = 11
     d_v: float = 15.0
     n2v_p: float = 0.25
@@ -386,7 +409,8 @@ class TrainConfig:
 
 VARIANTS = {
     "rscore": dict(),
-    "rscore_no_covis_aug": dict(aug="none"),
+    # Tab. 8 last row: covisibility-graph encoding with GLACE's isotropic Gaussian augmentation.
+    "rscore_no_covis_aug": dict(aug="gaussian"),
     "rscore_no_depth_adjust": dict(depth_adjust=False),
     # Table 5 ladder: retrieval features as global codes (+Gaussian noise), multi-hypothesis test.
     "rscore_r2former_multi_hyp": dict(codes="retrieval", aug="gaussian"),
