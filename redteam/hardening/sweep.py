@@ -28,6 +28,12 @@ OUT = ROOT / "redteam" / "hardening" / "sweep"
 WORLDS = {
     "W0": {},
     "W1": {"POINT_W": 0.4, "NONREP_W": 0.3},
+    # appearance dominated by the smooth surface field (weak point-specific codes)
+    "Wa": {"POINT_W": 0.2, "NONREP_W": 0.2},
+    # strongly view-dependent appearance
+    "Wb": {"VIEW_W": 0.8},
+    # both
+    "Wc": {"POINT_W": 0.25, "NONREP_W": 0.25, "VIEW_W": 0.6},
 }
 DAY = (150, 50, 0.15, 0.0, 0.5, 0.05)
 NIGHTS = {
@@ -36,6 +42,7 @@ NIGHTS = {
     "N1": (60, 90, 0.20, 0.30, 1.0, 0.12),
     "N2": (80, 70, 0.20, 0.20, 0.8, 0.10),
     "N3": (100, 50, 0.15, 0.10, 0.7, 0.08),
+    "N4": (90, 60, 0.175, 0.15, 0.75, 0.09),
 }
 THR = {"s": (0.25, 2.0), "m": (0.5, 5.0), "l": (5.0, 10.0)}
 
@@ -115,6 +122,7 @@ def cmd_eval(a) -> None:
 def cmd_summary(_a) -> None:
     lines = []
     conds = ["day"] + list(NIGHTS)
+    conds = [c for c in conds if any(c in rec for f in OUT.glob("*.json") for rec in json.loads(f.read_text()).values())]
     lines.append("| world/map | MB | " + " | ".join(f"{c} s/m/l" for c in conds) + " |")
     lines.append("|---|---|" + "---|" * len(conds))
     for f in sorted(OUT.glob("*.json")):

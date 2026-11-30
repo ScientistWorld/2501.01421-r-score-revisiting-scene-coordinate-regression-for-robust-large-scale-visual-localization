@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Hardening design sweep (1 GPU): fixed brute-force explicit maps at the 1.5 MB budget, four night severities on the trained rows (no retraining), 60k-step and width-256 R-SCoRe, and an alternative smoother-appearance world; scored with the hidden-test protocol on a separate query stream."
+notes: "Hardening design sweep 2 (1 GPU): candidate worlds with less point-distinctive appearance (smooth-field, view-dependent, both); per world the R-SCoRe recipe vs strengthened epipolar-guided brute-force explicit maps at the 1.5 MB budget, day + mild night; plus the paper-width R-SCoRe of the current world."

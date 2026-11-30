@@ -10,7 +10,11 @@ similar training images, and for every distinct place cluster among them matches
 descriptors against that cluster's points (ratio test) -> one correspondence hypothesis per
 cluster; the evaluator's PnP picks the best (hloc-style).
 
-Each --out spec is name=path:mode:amount.  amount is a fraction of the tracks (longest
+Track building uses the known training poses: candidate matches between two images must lie
+within 3 px of each other's epipolar line (guided matching), then mutual NN + ratio test.
+
+Each --out spec is name=path:mode:amount[:ratio] (ratio = query-time ratio test, default 0.85,
+1.0 = plain nearest neighbour).  amount is a fraction of the tracks (longest
 first) or budget<bytes> (as many longest tracks as fit).  mode selects the storage:
 fp32 (the brute force as-is), fp16, int8 (quantised descriptors), pca16 (descriptors
 PCA-reduced to 16 dims and int8-quantised, coordinates fp16 relative to their place
@@ -98,7 +102,26 @@ class UnionFind:
             self.p[max(ra, rb)] = min(ra, rb)
 
 
-def build_tracks(d: dict, ratio=0.8):
+def skew(v: np.ndarray) -> np.ndarray:
+    return np.array([[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]])
+
+
+def epipolar_mask(d: dict, i: int, j: int, xa: np.ndarray, xb: np.ndarray, thr: float) -> np.ndarray:
+    """True where keypoint b (image j) lies within thr px of the epipolar line of keypoint a (image i)."""
+    r_rel = d["R"][j] @ d["R"][i].T
+    t_rel = d["t"][j] - r_rel @ d["t"][i]
+    kinv = np.linalg.inv(d["K"])
+    f = kinv.T @ skew(t_rel) @ r_rel @ kinv
+    ha = np.c_[xa, np.ones(len(xa))]
+    hb = np.c_[xb, np.ones(len(xb))]
+    lines = ha @ f.T  # epipolar lines in image j, one per keypoint of image i
+    num = np.abs(lines @ hb.T)
+    den = np.sqrt(lines[:, 0:1] ** 2 + lines[:, 1:2] ** 2) + 1e-12
+    return num / den < thr
+
+
+def build_tracks(d: dict, ratio=0.8, epi_thr=3.0):
+    """SfM with known poses: epipolar-guided mutual-NN + ratio matching, triangulation, tracks."""
     n_img = len(d["R"])
     proj = [d["K"] @ np.c_[d["R"][i], d["t"][i]] for i in range(n_img)]
     starts = np.searchsorted(d["img"], np.arange(n_img + 1))
@@ -112,13 +135,14 @@ def build_tracks(d: dict, ratio=0.8):
         s = d["desc"][a0:a1] @ d["desc"][b0:b1].T
         if s.shape[0] < 2 or s.shape[1] < 2:
             continue
+        s = np.where(epipolar_mask(d, i, j, d["xy"][a0:a1], d["xy"][b0:b1], epi_thr), s, -4.0)
         nn_ab = s.argmax(1)
         nn_ba = s.argmax(0)
         mutual = nn_ba[nn_ab] == np.arange(len(nn_ab))
         srt = np.sort(s, axis=1)
         d1 = 2 - 2 * srt[:, -1]
         d2 = 2 - 2 * srt[:, -2]
-        keep = np.flatnonzero(mutual & (d1 < ratio**2 * d2))
+        keep = np.flatnonzero(mutual & (d1 < ratio**2 * d2) & (srt[:, -1] > -2.0))
         if len(keep) == 0:
             continue
         xa = d["xy"][a0 + keep]
@@ -315,18 +339,19 @@ class FMMapExternal(nn.Module):
 
 
 PCA = {}
+RATIO = [0.85]  # query-time ratio test (1.0 = plain nearest neighbour)
 
 
 def export(path: Path, xyz, desc, mode, comp, db, img_comp) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     if mode == "pca16":
-        module = FMMapPCA(xyz, desc, comp, db, img_comp, PCA["mean"], PCA["proj"])
+        module = FMMapPCA(xyz, desc, comp, db, img_comp, PCA["mean"], PCA["proj"], ratio=RATIO[0])
     elif mode == "external":
         payload = path.parent / "payload.bin"
         np.c_[xyz, comp.astype(np.float32), desc].astype(np.float32).tofile(payload)
-        module = FMMapExternal(str(payload.resolve()), len(xyz), db, img_comp)
+        module = FMMapExternal(str(payload.resolve()), len(xyz), db, img_comp, ratio=RATIO[0])
     else:
-        module = FMMap(xyz, desc, mode, comp, db, img_comp)
+        module = FMMap(xyz, desc, mode, comp, db, img_comp, ratio=RATIO[0])
     torch.jit.save(torch.jit.script(module), str(path))
     return os.path.getsize(path)
 
@@ -347,7 +372,9 @@ def main() -> None:
     order = np.argsort(-length, kind="stable")
     for spec in a.out:
         name, rest = spec.split("=")
-        path, mode, amount = rest.split(":")
+        fields = rest.split(":")
+        path, mode, amount = fields[:3]
+        RATIO[0] = float(fields[3]) if len(fields) > 3 else 0.85
         path = Path(path)
         try:
             run_spec(name, path, mode, amount, d, xyz, desc, comp, img_comp, order)
