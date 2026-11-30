@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Hardening job 1 (1 h test node, resumable): build the aliased-district benchmark, train the R-SCoRe reference and GLACE rows, build and score brute-force explicit maps at the 1.5 MB budget and adversarial maps with the hidden-test evaluator."
+notes: "Hardening design sweep (1 GPU): fixed brute-force explicit maps at the 1.5 MB budget, four night severities on the trained rows (no retraining), 60k-step and width-256 R-SCoRe, and an alternative smoother-appearance world; scored with the hidden-test protocol on a separate query stream."

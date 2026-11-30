@@ -56,7 +56,8 @@ RING = 3.0  # width of the ground band around each building (m)
 RHO_FACADE = 25.0  # repeatable keypoints per m^2 of facade
 RHO_GROUND = 8.0  # repeatable keypoints per m^2 of ground
 FIELD_W = 0.8  # weight of the smooth appearance field
-POINT_W = 0.6  # weight of the point-specific appearance
+POINT_W = 0.6  # weight of the point-specific appearance of repeatable keypoints
+NONREP_W = 0.6  # weight of the random appearance of non-repeatable detections
 COPY_W = 0.1  # weight of the copy-specific perturbation of shared points
 VIEW_W = 0.25  # weight of the view-dependent appearance
 DET_NOISE = 0.3  # detection-score noise (controls repeatability)
@@ -287,7 +288,7 @@ def observe(rng: np.random.Generator, region: Region, retrieval: Retrieval, r_l:
     base = np.concatenate(
         [
             region.desc[ids],
-            FIELD_W * region.appearance(cand[cid]) + POINT_W * rng.normal(size=(len(cid), DESC_DIM)) / np.sqrt(DESC_DIM),
+            FIELD_W * region.appearance(cand[cid]) + NONREP_W * rng.normal(size=(len(cid), DESC_DIM)) / np.sqrt(DESC_DIM),
         ]
     )
     xy = np.concatenate([uv[ids], cuv[cid]])

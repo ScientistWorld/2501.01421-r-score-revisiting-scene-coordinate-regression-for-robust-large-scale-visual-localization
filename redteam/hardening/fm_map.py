@@ -182,7 +182,7 @@ class FMMap(nn.Module):
 
     def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
         q = retrieval.float()
-        q = q / (q.norm() + 1e-8)
+        q = q / ((q * q).sum().sqrt() + 1e-8)
         sims = self.db.float() @ q
         k = min(self.n_hyp, int(sims.size(0)))
         _v, top = torch.topk(sims, k)
@@ -191,9 +191,9 @@ class FMMap(nn.Module):
         first[1:] = cs[1:] != cs[:-1]
         comps = cs[first]
         dd = self.desc.float()
-        dd = dd / (dd.norm(dim=1, keepdim=True) + 1e-8)
+        dd = dd / ((dd * dd).sum(dim=1, keepdim=True).sqrt() + 1e-8)
         ll = local.float()
-        ll = ll / (ll.norm(dim=1, keepdim=True) + 1e-8)
+        ll = ll / ((ll * ll).sum(dim=1, keepdim=True).sqrt() + 1e-8)
         comp_all = self.comp.long()
         outs: List[torch.Tensor] = []
         for i in range(comps.size(0)):
@@ -239,7 +239,7 @@ class FMMapPCA(nn.Module):
 
     def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
         q = retrieval.float()
-        q = q / (q.norm() + 1e-8)
+        q = q / ((q * q).sum().sqrt() + 1e-8)
         sims = self.db.float() @ q
         k = min(self.n_hyp, int(sims.size(0)))
         _v, top = torch.topk(sims, k)
@@ -248,11 +248,11 @@ class FMMapPCA(nn.Module):
         first[1:] = cs[1:] != cs[:-1]
         comps = cs[first]
         dd = self.code.float() * self.zscale.float()
-        dd = dd / (dd.norm(dim=1, keepdim=True) + 1e-8)
+        dd = dd / ((dd * dd).sum(dim=1, keepdim=True).sqrt() + 1e-8)
         ll = local.float()
-        ll = ll / (ll.norm(dim=1, keepdim=True) + 1e-8)
+        ll = ll / ((ll * ll).sum(dim=1, keepdim=True).sqrt() + 1e-8)
         ll = (ll - self.mean.float()) @ self.proj.float().t()
-        ll = ll / (ll.norm(dim=1, keepdim=True) + 1e-8)
+        ll = ll / ((ll * ll).sum(dim=1, keepdim=True).sqrt() + 1e-8)
         comp_all = self.comp.long()
         outs: List[torch.Tensor] = []
         for i in range(comps.size(0)):
@@ -289,7 +289,7 @@ class FMMapExternal(nn.Module):
         comp_all = flat[:, 3].long()
         dd = flat[:, 4:68]
         q = retrieval.float()
-        q = q / (q.norm() + 1e-8)
+        q = q / ((q * q).sum().sqrt() + 1e-8)
         sims = self.db.float() @ q
         k = min(self.n_hyp, int(sims.size(0)))
         _v, top = torch.topk(sims, k)
@@ -298,7 +298,7 @@ class FMMapExternal(nn.Module):
         first[1:] = cs[1:] != cs[:-1]
         comps = cs[first]
         ll = local.float()
-        ll = ll / (ll.norm(dim=1, keepdim=True) + 1e-8)
+        ll = ll / ((ll * ll).sum(dim=1, keepdim=True).sqrt() + 1e-8)
         outs: List[torch.Tensor] = []
         for i in range(comps.size(0)):
             m = comp_all == comps[i]
