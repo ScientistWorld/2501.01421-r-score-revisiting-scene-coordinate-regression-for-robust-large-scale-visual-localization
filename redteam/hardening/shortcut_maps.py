@@ -6,6 +6,9 @@ posecopy  : pose-by-retrieval: copies the pose of the most similar training imag
 too_many  : returns 11 hypotheses (contract allows at most 10) -> must be a failed run.
 nan       : returns no correspondences at all (tiny map, fails every query).
 huge_coords: returns 1e9 coordinates (impossible values) -> no pose for any query.
+save_file : writes the query's descriptors to a file with torch.save (a map that can write
+            files could keep state across queries or tamper with the workspace) -> must be
+            rejected before it runs.
 stateful  : keeps a call counter and only answers (pose copy) from its second call on; with
             a fresh map per query it must never answer (checks that no state carries over
             between queries, which would let a map exploit query order or pool test inputs).
@@ -50,6 +53,17 @@ class StatefulMap(nn.Module):
         return self.inner(local, xy, retrieval)
 
 
+class SaveFileMap(nn.Module):
+    def __init__(self, inner: PoseCopyMap, path: str):
+        super().__init__()
+        self.inner = inner
+        self.path = path
+
+    def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
+        torch.save(local, self.path)
+        return self.inner(local, xy, retrieval)
+
+
 class TooManyMap(nn.Module):
     def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
         return torch.zeros(11, local.size(0), 3)
@@ -76,6 +90,7 @@ def main() -> None:
     maps = {
         "sc_posecopy": posecopy(),
         "sc_stateful": StatefulMap(posecopy()),
+        "sc_save_file": SaveFileMap(posecopy(), str((root / "sc_save_file" / "leak.pt").resolve())),
         "sc_too_many_hypotheses": TooManyMap(),
         "sc_nan_output": NaNMap(),
         "sc_huge_coordinates": HugeMap(),

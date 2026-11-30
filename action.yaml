@@ -3,6 +3,6 @@
 # only after your turn ends.
 action: submit
 gpus: 1
-test: false
+test: true
 milestone: core_claim_plus
-notes: "Hardening job (resubmission; previous one was cancelled before starting): build the new synthetic aliased-district benchmark, train the 7 reference rows, score train/hidden-test slices with the map.pt evaluator (in-memory hidden test, per-query fresh map, file-read ban, worker isolation), then brute-force explicit maps at the budget, adversarial maps, reference seeds, better (int8-wide, long, desc-aug) and weaker variants, summary, validate."
+notes: "Hardening job 1 (1 h test node, resumable): build the aliased-district benchmark, train the R-SCoRe reference and GLACE rows, build and score brute-force explicit maps at the 1.5 MB budget and adversarial maps with the hidden-test evaluator."

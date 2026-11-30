@@ -52,7 +52,8 @@ PNP_ITERATIONS = 2000
 PNP_THRESHOLD_PX = 10.0
 PNP_CONFIDENCE = 0.999
 MIN_CORRESPONDENCES = 4
-FORBIDDEN_OPS = ("from_file",)  # TorchScript operators that read or map files
+FORBIDDEN_OPS = ("from_file", "aten::save")  # TorchScript operators that read, map or write files
+ARCHIVE_PATTERNS = (b"from_file", b"torch.save", b"aten.save")  # in the map's serialized code
 EXPECTED_TEST_SHA256 = ""  # fingerprint of the hidden test inputs (set from the reference run)
 REFERENCE_METHODS = (
     "rscore",
@@ -127,9 +128,9 @@ def archive_problems(raw: bytes) -> list[str]:
         return [f"not a readable TorchScript archive ({type(exc).__name__})"]
     found = set()
     for data in [raw] + members:
-        for op in FORBIDDEN_OPS:
-            if op.encode() in data:
-                found.add(f"'{op}' in archive")
+        for pat in ARCHIVE_PATTERNS:
+            if pat in data:
+                found.add(f"'{pat.decode()}' in archive")
     return sorted(found)
 
 
@@ -344,18 +345,28 @@ def main() -> None:
         return
 
     maps_root = Path(a.maps_root)
+    gen = _generator()
+    n_regions = gen.N_TEMPLATES * gen.N_COPIES
+    n_queries = {"localization_day": n_regions * gen.TEST_PER_REGION[0], "localization_night": n_regions * gen.TEST_PER_REGION[1]}
+    names = discover_methods(maps_root)
+    worst = failed_metrics()
+    # Every method starts as a failed run; the file is rewritten after each method, so a run
+    # that dies part-way still leaves the worst value for every method not yet scored.
     scores = {
         exp: {
             "slice": "test",
-            "num_queries": None,
+            "num_queries": n_queries[exp],
             "map_budget_mb": MAP_BUDGET_BYTES / 1e6,
-            "results": {},
-            "_status": {},
+            "results": {name: dict(worst[exp]) for name in names},
+            "_status": {name: "failed: not scored (evaluation did not finish)" for name in names},
         }
         for exp in EXPERIMENTS
     }
+    out = Path(a.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"experiments": scores}, indent=2))
     fingerprints = set()
-    for name in discover_methods(maps_root):
+    for name in names:
         pq = str(Path(a.per_query_dir) / f"{name}.npz") if a.per_query_dir else None
         if pq:
             Path(a.per_query_dir).mkdir(parents=True, exist_ok=True)
@@ -365,19 +376,13 @@ def main() -> None:
         for exp in EXPERIMENTS:
             scores[exp]["results"][name] = metrics[exp]
             scores[exp]["_status"][name] = status
+        out.write_text(json.dumps({"experiments": scores}, indent=2))
         print(f"[test] {name}: {status} " + json.dumps({e: metrics[e] for e in EXPERIMENTS}), flush=True)
-    gen = _generator()
-    n_regions = gen.N_TEMPLATES * gen.N_COPIES
-    scores["localization_day"]["num_queries"] = n_regions * gen.TEST_PER_REGION[0]
-    scores["localization_night"]["num_queries"] = n_regions * gen.TEST_PER_REGION[1]
     for fp in fingerprints:
         if EXPECTED_TEST_SHA256 and fp != EXPECTED_TEST_SHA256:
             print(f"WARNING: hidden test inputs fingerprint {fp} != expected {EXPECTED_TEST_SHA256}; the generator output changed (library version?)", flush=True)
         else:
             print(f"hidden test inputs fingerprint: {fp}", flush=True)
-    out = Path(a.output)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"experiments": scores}, indent=2))
     print(f"wrote {out}")
 
 

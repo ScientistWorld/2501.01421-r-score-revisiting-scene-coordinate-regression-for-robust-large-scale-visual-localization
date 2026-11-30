@@ -6,8 +6,9 @@ Same protocol as the hidden test, on the visible validation queries in
 
 * every directory ``<maps-root>/<method>/`` holding a ``map.pt`` is a method
   (the reference rows are always reported, as failed if absent);
-* the map may not contain file-reading operators (``torch.from_file``): the
-  whole scene representation must live inside ``map.pt``;
+* the map may not contain file-reading or file-writing operators
+  (``torch.from_file``, ``torch.save``): the whole scene representation must
+  live inside ``map.pt``;
 * a fresh copy of the map is loaded for every query, so no state carries over
   between queries;
 * ``map.pt`` must be a TorchScript module of at most MAP_BUDGET_BYTES bytes with
@@ -43,7 +44,8 @@ PNP_ITERATIONS = 2000
 PNP_THRESHOLD_PX = 10.0
 PNP_CONFIDENCE = 0.999
 MIN_CORRESPONDENCES = 4
-FORBIDDEN_OPS = ("from_file",)
+FORBIDDEN_OPS = ("from_file", "aten::save")  # operators that read, map or write files
+ARCHIVE_PATTERNS = (b"from_file", b"torch.save", b"aten.save")  # in the map's serialized code
 REFERENCE_METHODS = (
     "rscore",
     "glace",
@@ -92,7 +94,7 @@ def archive_problems(raw: bytes) -> list[str]:
             members = [zf.read(info) for info in zf.infolist()]
     except Exception as exc:  # noqa: BLE001
         return [f"not a readable TorchScript archive ({type(exc).__name__})"]
-    return sorted({f"'{op}' in archive" for data in [raw] + members for op in FORBIDDEN_OPS if op.encode() in data})
+    return sorted({f"'{pat.decode()}' in archive" for data in [raw] + members for pat in ARCHIVE_PATTERNS if pat in data})
 
 
 def forbidden_ops(module) -> list[str]:

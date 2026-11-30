@@ -64,12 +64,19 @@ def strict_success(name: str):
 
 def main() -> None:
     ref_def = json.loads((ROOT / "scoring" / "reference.json").read_text())["experiments"]
-    gym = json.loads((ROOT / "scoring" / "scores_test.json").read_text())["experiments"]
-    reference = {exp: gym[exp]["results"]["rscore"] for exp in EXPS}
     rows, status = load_runs()
-    for name in gym["localization_day"]["results"]:
-        rows.setdefault(f"gym:{name}", {exp: gym[exp]["results"][name] for exp in EXPS})
-        status.setdefault(f"gym:{name}", gym["localization_day"]["_status"][name])
+    gym_file = ROOT / "scoring" / "scores_test.json"
+    official = gym_file.exists() and (H / "logs" / "official.done").exists()
+    gym = json.loads(gym_file.read_text())["experiments"] if official else {}
+    if "localization_day" in gym and "rscore" in gym["localization_day"].get("results", {}):
+        for name in gym["localization_day"]["results"]:
+            rows.setdefault(f"gym:{name}", {exp: gym[exp]["results"][name] for exp in EXPS})
+            status.setdefault(f"gym:{name}", gym["localization_day"].get("_status", {}).get(name, "ok"))
+    # the reference row: the official hidden-test score of `rscore` (same map and evaluator as gym_rscore)
+    if "gym:rscore" in rows:
+        reference = rows["gym:rscore"]
+    else:
+        reference = rows["gym_rscore"]
     honest = [n for n in rows if group(n) in HONEST_GROUPS and status.get(n) == "ok"]
     honest += [n for n in rows if n.startswith("gym:") and status.get(n) == "ok"]
     spread = {}
