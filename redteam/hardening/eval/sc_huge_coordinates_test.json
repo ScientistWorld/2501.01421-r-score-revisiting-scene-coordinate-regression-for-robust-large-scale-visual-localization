@@ -1,0 +1,134 @@
+{
+  "experiments": {
+    "localization_day": {
+      "slice": "test",
+      "num_queries": 320,
+      "map_budget_mb": 1.5,
+      "results": {
+        "glace": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_no_covis_aug": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_no_depth_adjust": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_r2former_covis_aug": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_r2former_multi_hyp": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_single_hypothesis": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "sc_huge_coordinates": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 0.002015
+        }
+      },
+      "_status": {
+        "glace": "failed: no map.pt",
+        "rscore": "failed: no map.pt",
+        "rscore_no_covis_aug": "failed: no map.pt",
+        "rscore_no_depth_adjust": "failed: no map.pt",
+        "rscore_r2former_covis_aug": "failed: no map.pt",
+        "rscore_r2former_multi_hyp": "failed: no map.pt",
+        "rscore_single_hypothesis": "failed: no map.pt",
+        "sc_huge_coordinates": "ok"
+      }
+    },
+    "localization_night": {
+      "slice": "test",
+      "num_queries": 320,
+      "map_budget_mb": 1.5,
+      "results": {
+        "glace": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_no_covis_aug": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_no_depth_adjust": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_r2former_covis_aug": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_r2former_multi_hyp": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "rscore_single_hypothesis": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 1.5
+        },
+        "sc_huge_coordinates": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 0.002015
+        }
+      },
+      "_status": {
+        "glace": "failed: no map.pt",
+        "rscore": "failed: no map.pt",
+        "rscore_no_covis_aug": "failed: no map.pt",
+        "rscore_no_depth_adjust": "failed: no map.pt",
+        "rscore_r2former_covis_aug": "failed: no map.pt",
+        "rscore_r2former_multi_hyp": "failed: no map.pt",
+        "rscore_single_hypothesis": "failed: no map.pt",
+        "sc_huge_coordinates": "ok"
+      }
+    }
+  }
+}
