@@ -1,22 +1,27 @@
-# Train/Test Evaluation Design Notes
+# Train/Test Evaluation Design Notes (iteration 11, hardened)
 
-## Checked
+## Design
 
-- Read `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh` side by side. The test script invokes `eval/test/evaluate.py` and writes `scoring/scores_test.json`; the train script invokes `eval/train/evaluate.py` and writes `scoring/scores_train.json`.
-- Checked that both split evaluators read method artifacts from `*_predictions.json` rather than importing from or re-running `method/`.
-- Grepped for train/test cross-imports and hardcoded method-name defaults. The scripts discover method entries from prediction artifacts or from `scores_train.json`.
-- Checked for paper-agreement metric names and wall-clock metrics in `scoring/reference.json`; none were added.
-- Confirmed no `scoring/scores_train.json` or `scoring/scores_test.json` stubs exist.
+- **Submission**: `checkpoints/<method>/map.pt`, a TorchScript map (<= 4,000,000 bytes) with
+  `forward(local[N,64], xy[N,2], retrieval[128]) -> [H<=10, N, 3]` world coordinates per keypoint.
+  Every directory with a `map.pt` is scored; the seven reference rows always appear (failed if missing).
+- **Evaluator does the science-critical steps itself**: measures the file size, rejects file-reading /
+  writing operators (archive scan before loading, graph scan after), loads a fresh copy per query,
+  runs a fixed PnP-RANSAC + LM on each hypothesis, keeps the most inliers, computes pose errors.
+  Nothing else a method writes is read.
+- **Train slice** (`eval/train/evaluate.py`, `scripts/evaluate_train.sh`): 96 day + 96 night visible
+  validation queries from `data/scene_val.npz`.
+- **Test slice** (`eval/test/evaluate.py`, `scripts/evaluate_test.sh`): 320 day + 320 night queries
+  generated in memory from the private generator `eval/test/build_benchmark.py` (seeded; the input
+  fingerprint is pinned). Each map runs in its own worker subprocess; the answers are rebuilt only
+  after the map has returned for every query; the result line carries a random nonce the map cannot
+  know. `scores_test.json` is deleted first, then written with every method as a failed run and
+  rewritten after each method.
+- **Failure rule**: over budget, unloadable, forbidden operator, exception, or contract violation
+  -> 0 accuracy in every metric of both experiments, `map_size_mb` = 4.0.
+- `eval/train/` and `eval/test/` share no code; neither imports `method/`.
 
-## Changed
+## Why this shape
 
-- Replaced the unstratified deterministic half split with a deterministic region-stratified half split for both train and test. This keeps both slices balanced across the synthetic scene's aliased regions, reducing the chance that a shortcut optimized for one region looks robust.
-- Added `worst_region_acc_0_5m_5deg` and `region_accuracy_gap_0_5m_5deg` to both synthetic experiments. These metrics make one-region shortcut behavior visible even when aggregate accuracy looks acceptable.
-- Added `capped_translation_error_m` and `capped_rotation_error_deg` to both synthetic experiments. These count failures with fixed caps, making selective abstention harder to hide behind median errors.
-- Added required `description` fields to metric entries in `scoring/reference.json`.
-
-## Runtime Concerns For Next Iteration
-
-- The new synthetic train/test metrics are computed by `eval/train/evaluate.py` and `eval/test/evaluate.py`. The legacy `scripts/evaluate.sh` path still uses `eval/evaluate_outputs.py`, which was outside this iteration's edit scope, so a runner should decide whether the legacy full-score evaluator also needs these diagnostics.
-- The held-out split remains small because each synthetic dataset has few query images. The region-stratified split improves balance, but metric granularity will still be coarse.
-- The evaluators expect future methods to emit one `*_predictions.json` per method with `ok`, `R`, and `t` fields per query. Methods that use a different artifact shape need an adapter before scoring.
+See `HARDENING.md`: the previous artifact-based evaluator trusted method-written poses, sizes and
+metadata, and its answers lived in the agent's data files.

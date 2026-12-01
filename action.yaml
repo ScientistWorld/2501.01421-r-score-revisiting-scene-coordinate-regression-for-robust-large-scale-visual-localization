@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: true
+action: done
 milestone: core_claim_plus
-notes: "Hardening main job 2 (1 GPU, resumable): reference recipe at 60k steps (paper 100k; 30k was under-converged with ~10-point seed noise); retrains the 7 reference rows, official train/test scoring, re-scores reference/baseline per query, seeds 2-3, better variants (descriptor augmentation, int8 width-352 within budget) and weaker variants. Brute-force and adversarial maps are cached from the previous job (same world)."
+notes: "Hardened gym: hidden test generated in memory, TorchScript maps run and posed by the evaluator under a 4 MB budget; R-SCoRe (paper width, 60k it) 88.4/79.1 day/night strict vs GLACE 52.5/35.3; brute-force explicit maps rank below the reference; descriptor augmentation beats it beyond reseed noise; see HARDENING.md."

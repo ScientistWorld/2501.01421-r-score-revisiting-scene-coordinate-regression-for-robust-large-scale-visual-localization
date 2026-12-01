@@ -51,3 +51,11 @@
 - Final verification confirmed method/problem separation, scoring coefficients, train/test split integrity, download portability, and absence of committed `shared/` references.
 - Refreshed `scoring/scores.json` so the committed scores include every nonzero-coefficient metric declared for the reproduced synthetic experiments.
 - `python validate.py --compare` and lightweight syntax checks pass locally; milestone remains `core_claim_plus`.
+
+### [2026-12-01 08:30] - core_claim_plus
+- Hardening iteration: rebuilt the benchmark (hidden test generated in memory, TorchScript map submissions
+  scored and posed by the evaluator under a 4 MB budget) and restored the paper's width rule and a 60k-iteration
+  schedule for the reference.
+- Hidden test: R-SCoRe 88.4 / 79.1 strict accuracy (day / night) vs GLACE-style 52.5 / 35.3 at the same budget;
+  every ablated component helps at night; explicit feature-matching maps at the budget rank below the reference.
+- Details and shortcut scores in `HARDENING.md`.

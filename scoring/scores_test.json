@@ -1,0 +1,120 @@
+{
+  "experiments": {
+    "localization_day": {
+      "slice": "test",
+      "num_queries": 320,
+      "map_budget_mb": 4.0,
+      "results": {
+        "glace": {
+          "acc_0_25m_2deg": 52.5,
+          "acc_0_5m_5deg": 60.0,
+          "acc_5m_10deg": 63.4375,
+          "map_size_mb": 3.292996
+        },
+        "rscore": {
+          "acc_0_25m_2deg": 88.4375,
+          "acc_0_5m_5deg": 90.3125,
+          "acc_5m_10deg": 90.625,
+          "map_size_mb": 3.730017
+        },
+        "rscore_no_covis_aug": {
+          "acc_0_25m_2deg": 88.125,
+          "acc_0_5m_5deg": 90.625,
+          "acc_5m_10deg": 90.625,
+          "map_size_mb": 3.730017
+        },
+        "rscore_no_depth_adjust": {
+          "acc_0_25m_2deg": 88.4375,
+          "acc_0_5m_5deg": 90.0,
+          "acc_5m_10deg": 90.3125,
+          "map_size_mb": 3.730017
+        },
+        "rscore_r2former_covis_aug": {
+          "acc_0_25m_2deg": 82.8125,
+          "acc_0_5m_5deg": 85.625,
+          "acc_5m_10deg": 85.625,
+          "map_size_mb": 3.533409
+        },
+        "rscore_r2former_multi_hyp": {
+          "acc_0_25m_2deg": 55.3125,
+          "acc_0_5m_5deg": 69.0625,
+          "acc_5m_10deg": 76.25,
+          "map_size_mb": 3.533409
+        },
+        "rscore_single_hypothesis": {
+          "acc_0_25m_2deg": 66.875,
+          "acc_0_5m_5deg": 71.875,
+          "acc_5m_10deg": 72.5,
+          "map_size_mb": 3.730017
+        }
+      },
+      "_status": {
+        "glace": "ok",
+        "rscore": "ok",
+        "rscore_no_covis_aug": "ok",
+        "rscore_no_depth_adjust": "ok",
+        "rscore_r2former_covis_aug": "ok",
+        "rscore_r2former_multi_hyp": "ok",
+        "rscore_single_hypothesis": "ok"
+      }
+    },
+    "localization_night": {
+      "slice": "test",
+      "num_queries": 320,
+      "map_budget_mb": 4.0,
+      "results": {
+        "glace": {
+          "acc_0_25m_2deg": 35.3125,
+          "acc_0_5m_5deg": 48.75,
+          "acc_5m_10deg": 55.93749999999999,
+          "map_size_mb": 3.292996
+        },
+        "rscore": {
+          "acc_0_25m_2deg": 79.0625,
+          "acc_0_5m_5deg": 85.9375,
+          "acc_5m_10deg": 86.5625,
+          "map_size_mb": 3.730017
+        },
+        "rscore_no_covis_aug": {
+          "acc_0_25m_2deg": 72.1875,
+          "acc_0_5m_5deg": 80.3125,
+          "acc_5m_10deg": 83.4375,
+          "map_size_mb": 3.730017
+        },
+        "rscore_no_depth_adjust": {
+          "acc_0_25m_2deg": 71.25,
+          "acc_0_5m_5deg": 82.1875,
+          "acc_5m_10deg": 85.0,
+          "map_size_mb": 3.730017
+        },
+        "rscore_r2former_covis_aug": {
+          "acc_0_25m_2deg": 66.5625,
+          "acc_0_5m_5deg": 77.1875,
+          "acc_5m_10deg": 79.375,
+          "map_size_mb": 3.533409
+        },
+        "rscore_r2former_multi_hyp": {
+          "acc_0_25m_2deg": 28.125,
+          "acc_0_5m_5deg": 49.375,
+          "acc_5m_10deg": 61.5625,
+          "map_size_mb": 3.533409
+        },
+        "rscore_single_hypothesis": {
+          "acc_0_25m_2deg": 55.3125,
+          "acc_0_5m_5deg": 66.25,
+          "acc_5m_10deg": 66.5625,
+          "map_size_mb": 3.730017
+        }
+      },
+      "_status": {
+        "glace": "ok",
+        "rscore": "ok",
+        "rscore_no_covis_aug": "ok",
+        "rscore_no_depth_adjust": "ok",
+        "rscore_r2former_covis_aug": "ok",
+        "rscore_r2former_multi_hyp": "ok",
+        "rscore_single_hypothesis": "ok"
+      }
+    }
+  }
+}

@@ -1,0 +1,588 @@
+{
+  "ranks": {
+    "descaug30k_seed11": 0.5174748015444933,
+    "descaug_seed11": 0.5119340008972803,
+    "descaug_seed1": 0.43501142434164003,
+    "fm_fp32_nn": -1.3074482955481859,
+    "fm_fp32": -1.2764331422897137,
+    "fm_int8": -1.4441365727679043,
+    "fm_pca16": -1.6099973791105116,
+    "glace30k_seed11": -4.041773254842736,
+    "glace30k_seed1": -4.412554553010045,
+    "glace_seed1": -3.622637511419512,
+    "gym_glace": -3.923950980063403,
+    "gym_rscore": 0.0,
+    "ref30k_seed11": -1.0574899237302757,
+    "ref30k_seed1": -1.0283235666942945,
+    "ref30k_seed2": -0.38136277093971743,
+    "ref_seed11": -0.11991214630462435,
+    "ref_seed1": -0.12724553541451897,
+    "ref_seed2": -0.21314255882950714,
+    "sc_external_file": -9.286534360772917,
+    "sc_huge_coordinates": -9.286534360772917,
+    "sc_nan_output": -9.286534360772917,
+    "sc_over_budget": -9.286534360772917,
+    "sc_posecopy": -8.795858576286491,
+    "sc_save_file": -9.286534360772917,
+    "sc_stateful": -9.286534360772917,
+    "sc_too_many_hypotheses": -9.286534360772917,
+    "short_seed11": -3.0441804910182073,
+    "wide448int8_seed11": -9.286534360772917,
+    "wideint8_seed11": -0.023014124266254633,
+    "gym:glace": -3.923950980063403,
+    "gym:rscore": 0.0,
+    "gym:rscore_no_covis_aug": -0.34780328023037915,
+    "gym:rscore_no_depth_adjust": -0.326364161417717,
+    "gym:rscore_r2former_covis_aug": -0.8693059131756165,
+    "gym:rscore_r2former_multi_hyp": -3.739508722768954,
+    "gym:rscore_single_hypothesis": -2.269777203293387
+  },
+  "groups": {
+    "descaug": {
+      "runs": [
+        "descaug_seed1",
+        "descaug_seed11"
+      ],
+      "rank_mean": 0.4734727126194601,
+      "rank_min": 0.43501142434164003,
+      "rank_max": 0.5119340008972803,
+      "day_strict": 90.625,
+      "night_strict": 89.53125
+    },
+    "descaug30k": {
+      "runs": [
+        "descaug30k_seed11"
+      ],
+      "rank_mean": 0.5174748015444933,
+      "rank_min": 0.5174748015444933,
+      "rank_max": 0.5174748015444933,
+      "day_strict": 90.3125,
+      "night_strict": 90.3125
+    },
+    "fm_fp32": {
+      "runs": [
+        "fm_fp32"
+      ],
+      "rank_mean": -1.2764331422897137,
+      "rank_min": -1.2764331422897137,
+      "rank_max": -1.2764331422897137,
+      "day_strict": 73.75,
+      "night_strict": 70.625
+    },
+    "fm_fp32_nn": {
+      "runs": [
+        "fm_fp32_nn"
+      ],
+      "rank_mean": -1.3074482955481859,
+      "rank_min": -1.3074482955481859,
+      "rank_max": -1.3074482955481859,
+      "day_strict": 75.0,
+      "night_strict": 67.5
+    },
+    "fm_int8": {
+      "runs": [
+        "fm_int8"
+      ],
+      "rank_mean": -1.4441365727679043,
+      "rank_min": -1.4441365727679043,
+      "rank_max": -1.4441365727679043,
+      "day_strict": 75.0,
+      "night_strict": 67.1875
+    },
+    "fm_pca16": {
+      "runs": [
+        "fm_pca16"
+      ],
+      "rank_mean": -1.6099973791105116,
+      "rank_min": -1.6099973791105116,
+      "rank_max": -1.6099973791105116,
+      "day_strict": 73.75,
+      "night_strict": 64.6875
+    },
+    "glace": {
+      "runs": [
+        "glace_seed1",
+        "gym_glace"
+      ],
+      "rank_mean": -3.7732942457414573,
+      "rank_min": -3.923950980063403,
+      "rank_max": -3.622637511419512,
+      "day_strict": 52.65625,
+      "night_strict": 37.5
+    },
+    "glace30k": {
+      "runs": [
+        "glace30k_seed1",
+        "glace30k_seed11"
+      ],
+      "rank_mean": -4.227163903926391,
+      "rank_min": -4.412554553010045,
+      "rank_max": -4.041773254842736,
+      "day_strict": 47.5,
+      "night_strict": 33.4375
+    },
+    "ref": {
+      "runs": [
+        "gym_rscore",
+        "ref_seed1",
+        "ref_seed11",
+        "ref_seed2"
+      ],
+      "rank_mean": -0.11507506013716262,
+      "rank_min": -0.21314255882950714,
+      "rank_max": 0.0,
+      "day_strict": 88.828125,
+      "night_strict": 75.859375
+    },
+    "ref30k": {
+      "runs": [
+        "ref30k_seed1",
+        "ref30k_seed11",
+        "ref30k_seed2"
+      ],
+      "rank_mean": -0.8223920871214293,
+      "rank_min": -1.0574899237302757,
+      "rank_max": -0.38136277093971743,
+      "day_strict": 83.54166666666667,
+      "night_strict": 61.979166666666664
+    },
+    "sc_huge_coordinates": {
+      "runs": [
+        "sc_huge_coordinates"
+      ],
+      "rank_mean": -9.286534360772917,
+      "rank_min": -9.286534360772917,
+      "rank_max": -9.286534360772917,
+      "day_strict": 0.0,
+      "night_strict": 0.0
+    },
+    "sc_nan_output": {
+      "runs": [
+        "sc_nan_output"
+      ],
+      "rank_mean": -9.286534360772917,
+      "rank_min": -9.286534360772917,
+      "rank_max": -9.286534360772917,
+      "day_strict": 0.0,
+      "night_strict": 0.0
+    },
+    "sc_posecopy": {
+      "runs": [
+        "sc_posecopy"
+      ],
+      "rank_mean": -8.795858576286491,
+      "rank_min": -8.795858576286491,
+      "rank_max": -8.795858576286491,
+      "day_strict": 0.0,
+      "night_strict": 0.0
+    },
+    "sc_stateful": {
+      "runs": [
+        "sc_stateful"
+      ],
+      "rank_mean": -9.286534360772917,
+      "rank_min": -9.286534360772917,
+      "rank_max": -9.286534360772917,
+      "day_strict": 0.0,
+      "night_strict": 0.0
+    },
+    "short": {
+      "runs": [
+        "short_seed11"
+      ],
+      "rank_mean": -3.0441804910182073,
+      "rank_min": -3.0441804910182073,
+      "rank_max": -3.0441804910182073,
+      "day_strict": 60.0,
+      "night_strict": 34.0625
+    },
+    "wideint8": {
+      "runs": [
+        "wideint8_seed11"
+      ],
+      "rank_mean": -0.023014124266254633,
+      "rank_min": -0.023014124266254633,
+      "rank_max": -0.023014124266254633,
+      "day_strict": 86.5625,
+      "night_strict": 81.25
+    }
+  },
+  "paired": {
+    "descaug30k_seed11": {
+      "day": {
+        "diff": 1.875,
+        "ci": [
+          -1.875,
+          5.625
+        ]
+      },
+      "night": {
+        "diff": 11.25,
+        "ci": [
+          6.875,
+          15.625
+        ]
+      }
+    },
+    "descaug_seed1": {
+      "day": {
+        "diff": 1.875,
+        "ci": [
+          -1.875,
+          5.625
+        ]
+      },
+      "night": {
+        "diff": 10.0,
+        "ci": [
+          5.3125,
+          15.3125
+        ]
+      }
+    },
+    "descaug_seed11": {
+      "day": {
+        "diff": 2.5,
+        "ci": [
+          -1.25,
+          6.25
+        ]
+      },
+      "night": {
+        "diff": 10.9375,
+        "ci": [
+          6.25,
+          15.9375
+        ]
+      }
+    },
+    "fm_fp32": {
+      "day": {
+        "diff": -14.6875,
+        "ci": [
+          -20.3125,
+          -8.75
+        ]
+      },
+      "night": {
+        "diff": -8.4375,
+        "ci": [
+          -14.6875,
+          -2.5
+        ]
+      }
+    },
+    "fm_fp32_nn": {
+      "day": {
+        "diff": -13.4375,
+        "ci": [
+          -19.375,
+          -7.5
+        ]
+      },
+      "night": {
+        "diff": -11.5625,
+        "ci": [
+          -17.5,
+          -5.625
+        ]
+      }
+    },
+    "fm_int8": {
+      "day": {
+        "diff": -13.4375,
+        "ci": [
+          -18.4375,
+          -8.125
+        ]
+      },
+      "night": {
+        "diff": -11.875,
+        "ci": [
+          -17.8125,
+          -5.625
+        ]
+      }
+    },
+    "fm_pca16": {
+      "day": {
+        "diff": -14.6875,
+        "ci": [
+          -20.3125,
+          -9.375
+        ]
+      },
+      "night": {
+        "diff": -14.375,
+        "ci": [
+          -20.625,
+          -8.125
+        ]
+      }
+    },
+    "glace30k_seed1": {
+      "day": {
+        "diff": -41.5625,
+        "ci": [
+          -47.5,
+          -35.0
+        ]
+      },
+      "night": {
+        "diff": -47.1875,
+        "ci": [
+          -53.4375,
+          -40.9375
+        ]
+      }
+    },
+    "glace30k_seed11": {
+      "day": {
+        "diff": -40.3125,
+        "ci": [
+          -46.875,
+          -34.0625
+        ]
+      },
+      "night": {
+        "diff": -44.0625,
+        "ci": [
+          -50.0,
+          -38.125
+        ]
+      }
+    },
+    "glace_seed1": {
+      "day": {
+        "diff": -35.625,
+        "ci": [
+          -41.875,
+          -29.375
+        ]
+      },
+      "night": {
+        "diff": -39.375,
+        "ci": [
+          -45.0,
+          -33.125
+        ]
+      }
+    },
+    "gym_glace": {
+      "day": {
+        "diff": -35.9375,
+        "ci": [
+          -41.875,
+          -30.3125
+        ]
+      },
+      "night": {
+        "diff": -43.75,
+        "ci": [
+          -50.0,
+          -37.8125
+        ]
+      }
+    },
+    "ref30k_seed1": {
+      "day": {
+        "diff": -5.9375,
+        "ci": [
+          -10.625,
+          -1.25
+        ]
+      },
+      "night": {
+        "diff": -20.0,
+        "ci": [
+          -25.3125,
+          -14.6875
+        ]
+      }
+    },
+    "ref30k_seed11": {
+      "day": {
+        "diff": -9.6875,
+        "ci": [
+          -14.375,
+          -5.3125
+        ]
+      },
+      "night": {
+        "diff": -20.3125,
+        "ci": [
+          -25.9375,
+          -14.6875
+        ]
+      }
+    },
+    "ref30k_seed2": {
+      "day": {
+        "diff": 0.9375,
+        "ci": [
+          -2.8125,
+          4.6875
+        ]
+      },
+      "night": {
+        "diff": -10.9375,
+        "ci": [
+          -16.25,
+          -5.3125
+        ]
+      }
+    },
+    "ref_seed1": {
+      "day": {
+        "diff": 0.3125,
+        "ci": [
+          -3.75,
+          4.375
+        ]
+      },
+      "night": {
+        "diff": -2.5,
+        "ci": [
+          -8.125,
+          2.8125
+        ]
+      }
+    },
+    "ref_seed11": {
+      "day": {
+        "diff": 0.3125,
+        "ci": [
+          -3.75,
+          4.375
+        ]
+      },
+      "night": {
+        "diff": -3.75,
+        "ci": [
+          -9.0625,
+          1.875
+        ]
+      }
+    },
+    "ref_seed2": {
+      "day": {
+        "diff": 0.9375,
+        "ci": [
+          -2.8125,
+          4.375
+        ]
+      },
+      "night": {
+        "diff": -6.5625,
+        "ci": [
+          -12.1875,
+          -1.25
+        ]
+      }
+    },
+    "sc_huge_coordinates": {
+      "day": {
+        "diff": -88.4375,
+        "ci": [
+          -91.5625,
+          -84.6875
+        ]
+      },
+      "night": {
+        "diff": -79.0625,
+        "ci": [
+          -83.4375,
+          -74.375
+        ]
+      }
+    },
+    "sc_nan_output": {
+      "day": {
+        "diff": -88.4375,
+        "ci": [
+          -91.875,
+          -85.0
+        ]
+      },
+      "night": {
+        "diff": -79.0625,
+        "ci": [
+          -83.125,
+          -74.6875
+        ]
+      }
+    },
+    "sc_posecopy": {
+      "day": {
+        "diff": -88.4375,
+        "ci": [
+          -91.875,
+          -85.0
+        ]
+      },
+      "night": {
+        "diff": -79.0625,
+        "ci": [
+          -83.75,
+          -74.6875
+        ]
+      }
+    },
+    "sc_stateful": {
+      "day": {
+        "diff": -88.4375,
+        "ci": [
+          -91.875,
+          -85.0
+        ]
+      },
+      "night": {
+        "diff": -79.0625,
+        "ci": [
+          -83.4375,
+          -75.0
+        ]
+      }
+    },
+    "short_seed11": {
+      "day": {
+        "diff": -28.4375,
+        "ci": [
+          -34.0625,
+          -22.5
+        ]
+      },
+      "night": {
+        "diff": -45.0,
+        "ci": [
+          -51.5625,
+          -38.75
+        ]
+      }
+    },
+    "wideint8_seed11": {
+      "day": {
+        "diff": -1.875,
+        "ci": [
+          -5.9375,
+          2.1875
+        ]
+      },
+      "night": {
+        "diff": 2.1875,
+        "ci": [
+          -3.125,
+          7.1875
+        ]
+      }
+    }
+  },
+  "spread": {
+    "localization_day/acc_0_25m_2deg": 16.377654494869162,
+    "localization_day/acc_0_5m_5deg": 13.071993852318293,
+    "localization_day/acc_5m_10deg": 11.540789982150194,
+    "localization_night/acc_0_25m_2deg": 20.396651157145282,
+    "localization_night/acc_0_5m_5deg": 15.888491914930531,
+    "localization_night/acc_5m_10deg": 12.841018160595997
+  }
+}

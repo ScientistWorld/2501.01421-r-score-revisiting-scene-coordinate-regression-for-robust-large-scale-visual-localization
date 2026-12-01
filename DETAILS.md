@@ -1,5 +1,4 @@
 # Overview
-
 - **Paper ID:** 2501.01421
 - **Title:** R-SCoRe: Revisiting Scene Coordinate Regression for Robust Large-Scale Visual Localization
 - **Domain:** Computer Vision / Visual Localization
@@ -15,26 +14,63 @@ The paper studies visual localization, where a query image must be assigned a 6-
 - Hyundai Department Store: R-SCoRe improves over GLACE across all three floors, especially the difficult B1 illumination-shift scene.
 - Ablations show that multiple global hypotheses, covisibility augmentation, covisibility encoding, and depth-adjusted supervision each contribute to improved localization.
 
----
-
 # Problem Definition
-
 ## Research Question
 
-Estimate the 6-DoF camera pose of a query image in a known scene using a compact learned scene representation. The benchmark focuses on large or visually ambiguous scenes where local image evidence alone can produce incorrect 2D-3D correspondences.
+Estimate the 6-DoF camera pose of a query image in a known, visually ambiguous scene from a
+**compact** scene representation built from day-time training images only, and keep it working
+for night-time queries.
+
+## The Scene
+
+A synthetic district of 16 buildings on a 4 x 4 grid (about 160 m x 160 m). The buildings are
+copies of only 4 architectural templates, so most of what a camera sees also exists, almost
+unchanged, in three other places; only some re-textured surface patches differ between copies.
+Surface appearance changes smoothly over each facade, so nearby points look alike.
+
+The data is pre-extracted (no pixels), like a localization pipeline that has already run a
+keypoint detector, a local descriptor and an image-retrieval network:
+
+| file | content |
+|---|---|
+| `data/scene_train.npz` | 768 day-time training images with known poses: `train_R`, `train_t` (world-to-camera, OpenCV convention), `train_retrieval` (128-D image-retrieval feature per image), and per keypoint `obs_img`, `obs_xy` (pixels), `obs_desc` (64-D local descriptor, int8, divide by `desc_scale`). `K` is the shared pinhole intrinsics (640 x 480). |
+| `data/scene_val.npz` | 192 visible validation queries (96 day, 96 night) with the same per-keypoint inputs, `query_retrieval`, `query_condition` (0 day, 1 night) and their ground-truth poses `query_R`, `query_t`. This is the gym's train slice. |
+
+There are no 3D points, tracks, depths or correspondences in the data: scene geometry is only
+implied by the known training poses. Night queries detect fewer repeatable keypoints, and their
+local descriptors, keypoint positions and retrieval features are perturbed by the change in
+illumination. The hidden test slice has 320 day and 320 night queries drawn from the same
+distribution as the validation queries; they are never written to disk.
+
+## What a Method Submits
+
+A deployable map: `checkpoints/<method>/map.pt`, a TorchScript module of at most 4,000,000 bytes
+with
+
+```
+forward(local: Tensor[N, 64] float32, xy: Tensor[N, 2] float32, retrieval: Tensor[128] float32)
+    -> Tensor[H, N, 3]    (1 <= H <= 10)
+```
+
+called once per query with that query's keypoints only. It returns H hypotheses of world
+coordinates for the N keypoints (non-finite rows mean "no correspondence"). The evaluator
+solves the camera pose itself. The file is the whole scene representation: everything the map
+needs at query time must be inside it.
 
 ## Why It Matters
 
-Visual localization supports AR, robotics, and navigation. Classical feature-matching systems can be accurate, but their explicit 3D maps and descriptors can become very large. A successful learned localizer should remain accurate while using a much smaller scene representation.
+Visual localization underpins AR, robotics and navigation. Explicit maps (3D points with
+descriptors) are accurate but large, and their matching becomes ambiguous where architecture
+repeats and appearance changes. The question is how accurate a localizer can be within a small,
+fixed map budget, in repetitive scenes and across a day-to-night change it never saw in training.
 
 ## Success Criteria
 
-A system should output camera poses for held-out query images with low translation and rotation error. It should also keep the learned map compact enough that gains cannot come merely from storing a large descriptor map.
-
----
+More day and night queries localized within the strict (0.25 m, 2 deg), medium (0.5 m, 5 deg)
+and loose (5 m, 10 deg) thresholds, with a map that fits the 4 MB budget. Night counts more than
+day.
 
 # Paper's Method
-
 ## Key Contribution
 
 R-SCoRe revisits scene coordinate regression for robust large-scale visual localization. It improves compact SCR by combining covisibility-aware global encodings, covisibility-based training augmentation, a coarse-to-refined coordinate regressor, and depth-adjusted reprojection supervision.
@@ -49,29 +85,70 @@ The network produces an intermediate coarse 3D coordinate and a final refined co
 
 The primary claim is that a single compact SCR model can localize robustly in challenging large-scale scenes, closing much of the gap to feature matching while using much smaller maps. Secondary claims are that covisibility graph encodings and augmentation improve global disambiguation, and depth-adjusted reprojection supervision improves the distribution and accuracy of regressed scene coordinates.
 
----
+## This Reproduction (scaled)
+
+The gym's reference row `rscore` implements these steps on the synthetic benchmark
+(`method/scr_lib.py`, `method/train.py`): frustum-overlap covisibility graph of the training
+poses (threshold 0.2), Node2Vec codes (p = 0.25, q = 4, skip-gram), covisibility augmentation
+(keep own code with probability 0.5), GLACE-style MLP with position decoder (50 centres) and the
+positional-encoding refinement module at the paper's width rule (256 for 768 training images),
+depth-adjusted reprojection loss on the coarse output (sigma2 = 1, sigma3 = 3), Geman-McClure
+robust kernel with the paper's bandwidth schedules, early consistency loss, AdamW with a
+one-cycle schedule (peak 3e-3, 4% warm-up), 60k iterations at batch 16384 (the paper: 100k at
+320K), fp16 weight storage, and 10 retrieved global-code hypotheses at test time. The map is
+exported as a 3.73 MB TorchScript module; the evaluator runs PnP-RANSAC on each hypothesis.
 
 # Evaluation
+## Protocol
 
-## Metrics
+Every directory `checkpoints/<method>/` that holds a `map.pt` is a method; the reference rows
+(`rscore`, `glace`, and the ablation rows listed in `scoring/reference.json`) are always reported,
+as failed runs when their map is missing. For each method the evaluator:
 
-The main metric is the percentage of held-out query images localized within translation and rotation thresholds. The evaluator reports strict, medium, and loose pose-accuracy thresholds. Higher localization accuracy is better.
+1. measures the size of `map.pt` in bytes; over 4,000,000 bytes is a failed run;
+2. rejects maps containing file-reading or file-writing operators (`torch.from_file`,
+   `torch.save`): the scene representation must live inside `map.pt`;
+3. loads a fresh copy of the map for every query (no state carries over between queries) and
+   calls it with that query's inputs only;
+4. runs a fixed PnP-RANSAC (OpenCV AP3P, 2000 iterations, 10 px threshold, then Levenberg-Marquardt
+   refinement on the inliers) on every returned hypothesis and keeps the one with the most inliers;
+5. computes the camera-centre error (m) and rotation error (deg) against the ground truth.
 
-The benchmark also records compactness constraints: learned parameter count and serialized representation size. Lower values are better for these constraints because the task is to improve localization while preserving a compact deployable scene representation.
+A map that cannot be loaded, exceeds the budget, uses a forbidden operator, raises, or breaks the
+output contract (shape, more than 10 hypotheses, non-float output) is a failed run: 0 accuracy in
+every metric and `map_size_mb` = 4.0. A query with no valid pose counts as a miss.
 
-Diagnostic median and capped mean pose errors are reported to make failure modes visible. They are useful for analysis, but thresholded localization accuracy is the primary success measure.
+## Slices
+
+- `bash scripts/evaluate_train.sh` (no arguments) scores every method on the 192 visible
+  validation queries of `data/scene_val.npz` and writes `scoring/scores_train.json`.
+  `bash scripts/evaluate.sh` does the same into `scoring/scores.json`.
+- `bash scripts/evaluate_test.sh` (no arguments) scores every method on the hidden test slice
+  (320 day + 320 night queries, generated in memory by the hidden evaluator) and writes
+  `scoring/scores_test.json`. Only this file is ranked.
+
+Both slices use the same interface, thresholds and failure rules.
+
+## Experiments and Metrics
+
+| experiment | queries | weight |
+|---|---|---|
+| `localization_night` | night queries | 0.6 |
+| `localization_day` | day queries | 0.4 |
+
+Per experiment: `acc_0_25m_2deg` (coefficient 1.0, primary), `acc_0_5m_5deg` (0.5),
+`acc_5m_10deg` (0.25): percentage of queries within the translation and rotation thresholds.
+`map_size_mb` (bytes / 1e6, measured by the evaluator) is reported as the constraint; it is
+enforced by the hard 4 MB budget and carries no reward below it.
 
 ## Baselines and Targets
 
-The original paper reports results on real outdoor and indoor localization benchmarks. Those published numbers are retained in `scoring/reference.json` for context.
+The reference rows and their hidden-test scores are in `scoring/reference.json` and
+`scoring/TARGETS.md`. The paper's own numbers (Aachen Day-Night, Hyundai Department Store) are
+kept in `scoring/reference.json` under `_paper_reported` for context only; the synthetic
+benchmark is not on their scale.
 
-The packaged gym scores deterministic synthetic visual-localization benchmarks that preserve the evaluation structure: known training poses, ambiguous local observations, held-out query poses, and metric pose thresholds. Synthetic scores are not expected to numerically match the real benchmarks, but they should demonstrate useful localization gains while staying within the compactness constraints.
-
-## Evaluation Protocol
-
-Any method should write one prediction artifact per evaluated variant. Each artifact maps query image identifiers to either an invalid-pose marker or an estimated camera rotation and translation.
-
-Run `scripts/evaluate.sh <output_dir>` to score an output directory. The script reads prediction artifacts and dataset files, recomputes pose errors from the predictions and held-out ground truth, and writes `scoring/scores.json`. Evaluation code must not import from `method/`.
+Iteration 11 (hardening) rebuilt the benchmark and evaluator; see `HARDENING.md`.
 
 ---
 

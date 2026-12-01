@@ -1,5 +1,6 @@
 #!/bin/bash
-# Reproduce the gym's reference rows end to end (one GPU, ~15 min of training):
+# Reproduce the gym's reference rows end to end (one GPU; 60k iterations per row, ~9 min on an
+# H100 or ~16 min on an A100 per row):
 #   rscore                     R-SCoRe (scaled)                         [proposed]
 #   glace                      GLACE-style baseline                     [baseline]
 #   rscore_no_covis_aug        ablation: covis encoding + Gaussian aug  [Tab. 8]

@@ -1,8 +1,13 @@
 #!/bin/bash
-# Job script (hardening iteration): time-budgeted, resumable run of the reference rows, the
-# official train/test scoring, the brute-force / adversarial maps and the seed / variant checks
-# (redteam/hardening/run_job.sh), then the workspace validator.
-set -uo pipefail
+# Reproduce the gym's reference end to end (one GPU): build/verify the benchmark data, train the
+# seven reference rows (scripts/reproduce.sh, which also writes scoring/scores.json on the visible
+# validation queries), score the train slice and the hidden test slice with the no-argument
+# scripts, then validate the workspace.
+# The hardening checks of iteration 11 (brute-force / adversarial maps, seeds, variants) are run by
+# redteam/hardening/run_job.sh; their results are in redteam/hardening/summary.md and HARDENING.md.
+set -euo pipefail
 cd /home/user
-JOB_BUDGET_MIN="${JOB_BUDGET_MIN:-340}" bash redteam/hardening/run_job.sh
+bash scripts/reproduce.sh
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh
 python validate.py --compare 2>&1 | tail -n 40
