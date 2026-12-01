@@ -1,4 +1,5 @@
 # Overview
+
 - **Paper ID:** 2501.01421
 - **Title:** R-SCoRe: Revisiting Scene Coordinate Regression for Robust Large-Scale Visual Localization
 - **Domain:** Computer Vision / Visual Localization
@@ -14,7 +15,10 @@ The paper studies visual localization, where a query image must be assigned a 6-
 - Hyundai Department Store: R-SCoRe improves over GLACE across all three floors, especially the difficult B1 illumination-shift scene.
 - Ablations show that multiple global hypotheses, covisibility augmentation, covisibility encoding, and depth-adjusted supervision each contribute to improved localization.
 
+---
+
 # Problem Definition
+
 ## Research Question
 
 Estimate the 6-DoF camera pose of a query image in a known, visually ambiguous scene from a
@@ -70,7 +74,10 @@ More day and night queries localized within the strict (0.25 m, 2 deg), medium (
 and loose (5 m, 10 deg) thresholds, with a map that fits the 4 MB budget. Night counts more than
 day.
 
+---
+
 # Paper's Method
+
 ## Key Contribution
 
 R-SCoRe revisits scene coordinate regression for robust large-scale visual localization. It improves compact SCR by combining covisibility-aware global encodings, covisibility-based training augmentation, a coarse-to-refined coordinate regressor, and depth-adjusted reprojection supervision.
@@ -98,7 +105,10 @@ one-cycle schedule (peak 3e-3, 4% warm-up), 60k iterations at batch 16384 (the p
 320K), fp16 weight storage, and 10 retrieved global-code hypotheses at test time. The map is
 exported as a 3.73 MB TorchScript module; the evaluator runs PnP-RANSAC on each hypothesis.
 
+---
+
 # Evaluation
+
 ## Protocol
 
 Every directory `checkpoints/<method>/` that holds a `map.pt` is a method; the reference rows
@@ -147,8 +157,6 @@ The reference rows and their hidden-test scores are in `scoring/reference.json` 
 `scoring/TARGETS.md`. The paper's own numbers (Aachen Day-Night, Hyundai Department Store) are
 kept in `scoring/reference.json` under `_paper_reported` for context only; the synthetic
 benchmark is not on their scale.
-
-Iteration 11 (hardening) rebuilt the benchmark and evaluator; see `HARDENING.md`.
 
 ---
 
@@ -580,6 +588,72 @@ Iteration 11 (hardening) rebuilt the benchmark and evaluator; see `HARDENING.md`
 - Final verification confirmed method/problem separation, scoring coefficients, train/test split integrity, download portability, and absence of committed `shared/` references.
 - Refreshed `scoring/scores.json` so the committed scores include every nonzero-coefficient metric declared for the reproduced synthetic experiments.
 - `python validate.py --compare` and lightweight syntax checks pass locally; milestone remains `core_claim_plus`.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 31m | **GPU**: 1.3h
+- **Jobs**: 16 total (7 completed, 4 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-13 19:05] - none
+- Started from the initialized R-SCoRe paper workspace and read the converted paper.
+- Identified the central claim: robust compact scene coordinate regression using covisibility global encodings, graph augmentation, depth-adjusted reprojection training, and multi-hypothesis PnP inference.
+
+### [2026-06-13 19:20] - method_runs
+- Implemented a scaled synthetic visual-localization benchmark with known poses, ambiguous local descriptors, covisibility, retrieval features, and held-out query poses.
+- Implemented R-SCoRe's core computation in `method/`: graph-derived global codes, graph-neighbor augmentation, coarse/refinement SCR MLP, depth-adjusted coarse reprojection loss, and geometric PnP inference.
+
+### [2026-06-13 19:46] - core_claim
+- Ran the scaled reproduction in the compute container.
+- R-SCoRe improved strict localization over the compact GLACE-style SCR baseline on two deterministic synthetic scenes while preserving compact model and map-size metrics.
+- `python validate.py --compare` passed in the packaged container.
+
+### [2026-06-13 20:02] - core_claim
+- Audited final packaging and tightened the submission path so `scripts/run.sh` regenerates reproduction outputs before validation.
+- Updated evaluation to recompute pose errors from predicted `R`/`t` and dataset ground truth instead of trusting method-emitted diagnostic fields.
+
+### [2026-06-13 20:18] - core_claim
+- Continuation audit found the implementation is a scaled but recognizable R-SCoRe reproduction: covisibility-derived global codes, graph augmentation, coarse/refinement SCR, depth-adjusted coarse reprojection loss, and multi-hypothesis PnP are present.
+- Evaluation is independent of `method/`, reads prediction artifacts, and now computes pose errors itself.
+- Submitting a fresh container job to regenerate all scaled scores after the evaluator hardening before restoring `core_claim_plus`.
+
+### [2026-06-13 20:22] - core_claim_plus
+- Fresh GPU test job `fcf99920-0dd` regenerated the full scaled reproduction and exited successfully.
+- `python validate.py --compare` passed in the packaged container after evaluator hardening and artifact regeneration.
+- R-SCoRe reproduced the core localization improvement over the compact GLACE-style SCR baseline on two deterministic synthetic scenes while preserving compact model and map-size metrics.
+- The graph-neighbor augmentation ablation supports a secondary component claim; the depth-adjusted supervision ablation remains mixed on this synthetic benchmark.
+
+### [2026-06-13 20:23] - core_claim_plus
+- Hardened the train/test split evaluators to use deterministic hash splits while continuing to read method prediction artifacts.
+- Updated `scripts/run.sh` to regenerate the reproduction artifacts before split evaluation and validation.
+- Submitting a fresh packaged test job because the login-node Python environment lacks NumPy for local validation.
+
+### [2026-06-13 20:26] - core_claim_plus
+- Final verification audited folder structure, data/download portability, evaluation independence, scoring coefficients, train/test split artifacts, and milestone consistency.
+- Cleaned method-specific wording from from-scratch-facing documentation while preserving the implemented method and reproduced scores.
+- Local `validate.py` execution remains blocked by the login-node Python environment lacking NumPy, but the packaged-container validation result recorded in `PROGRESS.md` supports the current milestone.
+
+### [2026-06-13 20:33] - core_claim_plus
+- Hardened the standalone artifact evaluator so `scoring/scores.json` includes the region-balance and capped-error constraint metrics declared in `scoring/reference.json`.
+- Added a fail-fast check for empty prediction directories to avoid silently accepting missing method outputs.
+- Submitting a fresh packaged test job to regenerate and validate the full score set after this evaluator contract fix.
+
+### [2026-06-13 20:38] - core_claim_plus
+- Final verification confirmed method/problem separation, scoring coefficients, train/test split integrity, download portability, and absence of committed `shared/` references.
+- Refreshed `scoring/scores.json` so the committed scores include every nonzero-coefficient metric declared for the reproduced synthetic experiments.
+- `python validate.py --compare` and lightweight syntax checks pass locally; milestone remains `core_claim_plus`.
+
+### [2026-12-01 08:30] - core_claim_plus
+- Hardening iteration: rebuilt the benchmark (hidden test generated in memory, TorchScript map submissions
+  scored and posed by the evaluator under a 4 MB budget) and restored the paper's width rule and a 60k-iteration
+  schedule for the reference.
+- Hidden test: R-SCoRe 88.4 / 79.1 strict accuracy (day / night) vs GLACE-style 52.5 / 35.3 at the same budget;
+  every ablated component helps at night; explicit feature-matching maps at the budget rank below the reference.
+- Details and shortcut scores in `HARDENING.md`.
 
 </details>
 
