@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VAL_FILE = ROOT / "data" / "scene_val.npz"
 
 MAP_FILE = "map.pt"
-MAP_BUDGET_BYTES = 1_500_000
+MAP_BUDGET_BYTES = 4_000_000
 MAX_HYPOTHESES = 10
 PNP_ITERATIONS = 2000
 PNP_THRESHOLD_PX = 10.0

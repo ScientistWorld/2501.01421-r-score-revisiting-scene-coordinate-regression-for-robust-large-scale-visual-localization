@@ -12,5 +12,5 @@ if [ "$NAME" != "glace" ]; then
   exit 2
 fi
 bash scripts/download.sh
-python baseline/run_glace.py --out-dir checkpoints/glace --steps "${RSCORE_STEPS:-15000}" --seed "${RSCORE_SEED:-11}"
+python baseline/run_glace.py --out-dir checkpoints/glace --steps "${RSCORE_STEPS:-30000}" --seed "${RSCORE_SEED:-11}"
 bash scripts/evaluate.sh

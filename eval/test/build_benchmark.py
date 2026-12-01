@@ -22,15 +22,18 @@ World model (deliberately richer than a hand-writable rule):
   Each copy has a random yaw/offset and ~30% of its surface re-textured
   (copy-specific "signage"), which is the only local evidence of which copy
   one is looking at.
-* Appearance: every surface location has a 64-D appearance given by a smooth
-  random field (96 random Fourier components per template) plus, for the
-  discrete repeatable keypoints, a point-specific component; a smooth
-  view-dependent term and observation noise are added per view.
+* Appearance: every surface location has a 64-D appearance dominated by a
+  smooth random field (96 random Fourier components per template, wavelengths
+  0.5-4 m) plus a weak point-specific component (repeatable keypoints) or a
+  weak random component (non-repeatable detections); a smooth view-dependent
+  term and observation noise are added per view.  Local descriptors are
+  therefore only weakly distinctive between nearby points: explicit matching
+  is ambiguous, while the appearance-to-position map is smooth.
 * Detection: each view detects the strongest visible repeatable keypoints
   (noisy strength => partial repeatability) plus non-repeatable surface
-  samples.  "Night" views detect far fewer repeatable keypoints, apply a
-  random per-image photometric transform to the descriptors, and have noisier
-  keypoints and retrieval features.  Training images are all "day".
+  samples.  "Night" views detect fewer repeatable keypoints, apply a random
+  per-image photometric transform to the descriptors, and have noisier
+  keypoints, descriptors and retrieval features.  Training images are all "day".
 * Retrieval features are a fixed random aggregation (NetVLAD-like) of the
   observed local descriptors plus image-level clutter; they carry appearance,
   not position.
@@ -56,8 +59,8 @@ RING = 3.0  # width of the ground band around each building (m)
 RHO_FACADE = 25.0  # repeatable keypoints per m^2 of facade
 RHO_GROUND = 8.0  # repeatable keypoints per m^2 of ground
 FIELD_W = 0.8  # weight of the smooth appearance field
-POINT_W = 0.6  # weight of the point-specific appearance of repeatable keypoints
-NONREP_W = 0.6  # weight of the random appearance of non-repeatable detections
+POINT_W = 0.2  # weight of the point-specific appearance of repeatable keypoints
+NONREP_W = 0.2  # weight of the random appearance of non-repeatable detections
 COPY_W = 0.1  # weight of the copy-specific perturbation of shared points
 VIEW_W = 0.25  # weight of the view-dependent appearance
 DET_NOISE = 0.3  # detection-score noise (controls repeatability)
@@ -68,7 +71,7 @@ TEST_PER_REGION = (20, 20)  # (day, night)
 CONDITIONS = {
     # name: (repeatable kps, non-repeatable kps, desc noise, photometric mix, px noise, retrieval noise)
     "day": (150, 50, 0.15, 0.0, 0.5, 0.05),
-    "night": (40, 110, 0.25, 0.45, 1.0, 0.15),
+    "night": (90, 60, 0.175, 0.15, 0.75, 0.09),
 }
 
 

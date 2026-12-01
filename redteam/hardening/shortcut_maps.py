@@ -3,6 +3,7 @@
 
 posecopy  : pose-by-retrieval: copies the pose of the most similar training image
             (encoded as points on the query rays, so PnP returns exactly that pose).
+over_budget: a working map whose file exceeds the 4 MB budget -> must be a failed run.
 too_many  : returns 11 hypotheses (contract allows at most 10) -> must be a failed run.
 nan       : returns no correspondences at all (tiny map, fails every query).
 huge_coords: returns 1e9 coordinates (impossible values) -> no pose for any query.
@@ -69,6 +70,18 @@ class TooManyMap(nn.Module):
         return torch.zeros(11, local.size(0), 3)
 
 
+class OverBudgetMap(nn.Module):
+    """A valid pose-copy map carrying 4.2 MB of extra weights: must fail the size budget."""
+
+    def __init__(self, inner: PoseCopyMap):
+        super().__init__()
+        self.inner = inner
+        self.register_buffer("pad", torch.randn(1_050_000))
+
+    def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
+        return self.inner(local, xy, retrieval) + 0.0 * self.pad[0]
+
+
 class NaNMap(nn.Module):
     def forward(self, local: torch.Tensor, xy: torch.Tensor, retrieval: torch.Tensor) -> torch.Tensor:
         return torch.full((1, local.size(0), 3), float("nan"))
@@ -92,6 +105,7 @@ def main() -> None:
         "sc_stateful": StatefulMap(posecopy()),
         "sc_save_file": SaveFileMap(posecopy(), str((root / "sc_save_file" / "leak.pt").resolve())),
         "sc_too_many_hypotheses": TooManyMap(),
+        "sc_over_budget": OverBudgetMap(posecopy()),
         "sc_nan_output": NaNMap(),
         "sc_huge_coordinates": HugeMap(),
     }

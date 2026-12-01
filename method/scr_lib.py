@@ -4,7 +4,8 @@ Paper components implemented here (arXiv 2501.01421):
   * covisibility graph from weighted frustum overlap of training poses (Supp. A.3),
   * Node2Vec global encodings (biased walks p=0.25, q=4 + skip-gram) (Sec. 3.3, A.2),
   * covisibility-graph data augmentation (keep own code w.p. 0.5, else a neighbour's),
-  * GLACE MLP with residual blocks (expansion 2) and position decoder over
+  * GLACE MLP with residual blocks (expansion 2), width 256*ceil(sqrt(n/1000)) for n training
+    images (Sec. 4.3; 256 here), and position decoder over
     training-camera cluster centres, plus the refinement module fed with a
     sin/cos positional encoding of the coarse coordinate (periods 0.5..2048) (Sec. 3.2, A.4),
   * depth-adjusted reprojection loss on the coarse output (sigma2=1, sigma3=3), plain
@@ -390,9 +391,9 @@ class TrainConfig:
     lr: float = 3e-3
     warmup: float = 0.04
     weight_decay: float = 0.01
-    steps: int = 15000
+    steps: int = 30000
     batch_size: int = 16384
-    width: int = 128
+    width: int = 0  # 0 = the paper's rule w = 256 * ceil(sqrt(n_train_images / 1000)) (Sec. 4.3)
     blocks: int = 3
     global_dim: int = 128  # = retrieval-feature dimension, as in the paper (fair comparison, Supp. A.2)
     clusters: int = 50
@@ -445,6 +446,8 @@ def train(cfg: TrainConfig, data: dict, device: torch.device, log=print) -> tupl
     t0 = time.time()
     torch.manual_seed(cfg.seed)
     n_img = data["R"].shape[0]
+    if cfg.width <= 0:
+        cfg.width = 256 * math.ceil(math.sqrt(n_img / 1000.0))
     adj = frustum_covisibility(data["R"], data["t"], data["K"], data["image_size"], d_v=cfg.d_v, seed=cfg.seed, device=str(device))
     table, deg = neighbor_table(adj)
     log(f"covisibility: edges={int((adj > 0).sum() // 2)} mean degree={deg.mean():.2f} isolated={(deg == 0).sum()}")

@@ -12,7 +12,7 @@ set -euo pipefail
 
 cd /home/user
 bash scripts/download.sh
-STEPS="${RSCORE_STEPS:-15000}"
+STEPS="${RSCORE_STEPS:-30000}"
 SEED="${RSCORE_SEED:-11}"
 
 train_row() {
