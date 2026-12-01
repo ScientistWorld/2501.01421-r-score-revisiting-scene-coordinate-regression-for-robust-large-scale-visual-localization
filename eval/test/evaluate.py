@@ -54,7 +54,7 @@ PNP_CONFIDENCE = 0.999
 MIN_CORRESPONDENCES = 4
 FORBIDDEN_OPS = ("from_file", "aten::save")  # TorchScript operators that read, map or write files
 ARCHIVE_PATTERNS = (b"from_file", b"torch.save", b"aten.save")  # in the map's serialized code
-EXPECTED_TEST_SHA256 = ""  # fingerprint of the hidden test inputs (set from the reference run)
+EXPECTED_TEST_SHA256 = "ce6aee6e9b7ffb34618475227d2aeed49f172e7b1e609b67c70412823fe96e2b"  # fingerprint of the hidden test inputs (set from the reference run)
 REFERENCE_METHODS = (
     "rscore",
     "glace",

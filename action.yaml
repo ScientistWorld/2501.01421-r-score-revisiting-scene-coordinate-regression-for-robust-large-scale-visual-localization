@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Hardening main job (1 GPU, resumable): final world (smooth-field appearance, mild night), paper-width R-SCoRe (w=256, 30k steps), 4 MB map budget; trains the 7 reference rows, official train/test scoring, brute-force explicit maps at the budget, adversarial maps, reference seeds, better (long, wide-int8, desc-aug) and weaker variants."
+notes: "Hardening main job 2 (1 GPU, resumable): reference recipe at 60k steps (paper 100k; 30k was under-converged with ~10-point seed noise); retrains the 7 reference rows, official train/test scoring, re-scores reference/baseline per query, seeds 2-3, better variants (descriptor augmentation, int8 width-352 within budget) and weaker variants. Brute-force and adversarial maps are cached from the previous job (same world)."

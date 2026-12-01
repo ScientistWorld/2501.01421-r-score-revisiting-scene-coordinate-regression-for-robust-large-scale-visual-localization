@@ -15,12 +15,12 @@ L=$H/logs
 mkdir -p "$M" "$E" "$P" "$L"
 START=$(date +%s)
 BUDGET=${JOB_BUDGET_MIN:-340}
-STEPS=${RSCORE_STEPS:-30000}
+STEPS=${RSCORE_STEPS:-60000}
 SEED=11
 NP=$(nproc)
 MAXP=$(( NP > 2 ? (NP - 1 < 4 ? NP - 1 : 4) : 1 ))
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-T_TRAIN=${T_TRAIN:-12}   # minutes reserved for one 30k-step width-256 training run
+T_TRAIN=${T_TRAIN:-13}   # minutes reserved for one 60k-step width-256 training run
 T_EVAL=${T_EVAL:-6}      # minutes reserved for scoring one map (test + train slices)
 BUDGET_BYTES=4000000
 
@@ -153,19 +153,16 @@ for n in sc_posecopy sc_stateful sc_save_file sc_too_many_hypotheses sc_nan_outp
   eval_bg "$n" "$M/$n" 1
 done
 
-# 6. seed spread, better and weaker variants (first seeds first)
-variant ref_seed1 "$T_TRAIN" --variant rscore --seed 1 --steps "$STEPS"
-variant long_seed11 $((2 * T_TRAIN)) --variant rscore --seed 11 --steps $((2 * STEPS))
-variant wideint8_seed11 $((2 * T_TRAIN)) --variant rscore --seed 11 --steps "$STEPS" --width 448 --export int8
-variant descaug_seed11 "$T_TRAIN" --variant rscore --seed 11 --steps "$STEPS" --desc-aug 0.3
-variant short_seed11 4 --variant rscore --seed 11 --steps $((STEPS / 5))
-variant glace_seed1 "$T_TRAIN" --variant glace --seed 1 --steps "$STEPS"
+# 6. seed spread, better and weaker variants (ref_seed1 / ref_seed11 = the reference recipe at
+#    seeds 1 / 11, trained in the previous job; *30k* = the earlier 30k-step recipe)
 variant ref_seed2 "$T_TRAIN" --variant rscore --seed 2 --steps "$STEPS"
-variant long_seed1 $((2 * T_TRAIN)) --variant rscore --seed 1 --steps $((2 * STEPS))
-variant wideint8_seed1 $((2 * T_TRAIN)) --variant rscore --seed 1 --steps "$STEPS" --width 448 --export int8
+variant descaug_seed11 "$T_TRAIN" --variant rscore --seed 11 --steps "$STEPS" --desc-aug 0.3
+variant wideint8_seed11 $((2 * T_TRAIN)) --variant rscore --seed 11 --steps "$STEPS" --width 352 --export int8
+variant glace_seed1 "$T_TRAIN" --variant glace --seed 1 --steps "$STEPS"
 variant descaug_seed1 "$T_TRAIN" --variant rscore --seed 1 --steps "$STEPS" --desc-aug 0.3
+variant wideint8_seed1 $((2 * T_TRAIN)) --variant rscore --seed 1 --steps "$STEPS" --width 352 --export int8
+variant short_seed1 4 --variant rscore --seed 1 --steps $((STEPS / 10))
 variant ref_seed3 "$T_TRAIN" --variant rscore --seed 3 --steps "$STEPS"
-variant short_seed1 4 --variant rscore --seed 1 --steps $((STEPS / 5))
 wait
 
 python $H/summarize.py > "$L/summarize.log" 2>&1 || note "summarize failed: $(tail -n 3 "$L/summarize.log" | tr '\n' ' ')"

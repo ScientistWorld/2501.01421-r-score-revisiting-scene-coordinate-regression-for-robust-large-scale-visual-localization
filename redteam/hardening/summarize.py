@@ -24,7 +24,7 @@ H = ROOT / "redteam" / "hardening"
 EXPS = ("localization_day", "localization_night")
 METRICS = ("acc_0_25m_2deg", "acc_0_5m_5deg", "acc_5m_10deg", "map_size_mb")
 GROUP_OF = {"gym_rscore": "ref", "gym_glace": "glace"}
-HONEST_GROUPS = ("ref", "wideint8", "long", "descaug", "short", "glace", "narrow96")
+HONEST_GROUPS = ("ref", "ref30k", "wideint8", "descaug", "descaug30k", "short", "glace", "glace30k")
 
 
 def group(name: str) -> str:

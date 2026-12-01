@@ -1,0 +1,134 @@
+{
+  "experiments": {
+    "localization_day": {
+      "slice": "train",
+      "num_queries": 96,
+      "map_budget_mb": 4.0,
+      "results": {
+        "fm_fp32_nn": {
+          "acc_0_25m_2deg": 70.83333333333334,
+          "acc_0_5m_5deg": 77.08333333333334,
+          "acc_5m_10deg": 77.08333333333334,
+          "map_size_mb": 3.186679
+        },
+        "glace": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_no_covis_aug": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_no_depth_adjust": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_r2former_covis_aug": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_r2former_multi_hyp": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_single_hypothesis": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        }
+      },
+      "_status": {
+        "fm_fp32_nn": "ok",
+        "glace": "failed: no map.pt",
+        "rscore": "failed: no map.pt",
+        "rscore_no_covis_aug": "failed: no map.pt",
+        "rscore_no_depth_adjust": "failed: no map.pt",
+        "rscore_r2former_covis_aug": "failed: no map.pt",
+        "rscore_r2former_multi_hyp": "failed: no map.pt",
+        "rscore_single_hypothesis": "failed: no map.pt"
+      }
+    },
+    "localization_night": {
+      "slice": "train",
+      "num_queries": 96,
+      "map_budget_mb": 4.0,
+      "results": {
+        "fm_fp32_nn": {
+          "acc_0_25m_2deg": 67.70833333333334,
+          "acc_0_5m_5deg": 70.83333333333334,
+          "acc_5m_10deg": 70.83333333333334,
+          "map_size_mb": 3.186679
+        },
+        "glace": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_no_covis_aug": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_no_depth_adjust": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_r2former_covis_aug": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_r2former_multi_hyp": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        },
+        "rscore_single_hypothesis": {
+          "acc_0_25m_2deg": 0.0,
+          "acc_0_5m_5deg": 0.0,
+          "acc_5m_10deg": 0.0,
+          "map_size_mb": 4.0
+        }
+      },
+      "_status": {
+        "fm_fp32_nn": "ok",
+        "glace": "failed: no map.pt",
+        "rscore": "failed: no map.pt",
+        "rscore_no_covis_aug": "failed: no map.pt",
+        "rscore_no_depth_adjust": "failed: no map.pt",
+        "rscore_r2former_covis_aug": "failed: no map.pt",
+        "rscore_r2former_multi_hyp": "failed: no map.pt",
+        "rscore_single_hypothesis": "failed: no map.pt"
+      }
+    }
+  }
+}

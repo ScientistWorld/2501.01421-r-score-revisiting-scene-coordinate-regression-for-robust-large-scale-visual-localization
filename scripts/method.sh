@@ -12,6 +12,6 @@ NAME="${OUT_NAME:-$VARIANT}"
 python method/train.py \
   --variant "$VARIANT" \
   --out-dir "checkpoints/$NAME" \
-  --steps "${RSCORE_STEPS:-30000}" \
+  --steps "${RSCORE_STEPS:-60000}" \
   --seed "${RSCORE_SEED:-11}"
 bash scripts/evaluate.sh

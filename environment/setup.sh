@@ -16,4 +16,4 @@
 
 set -e
 
-uv pip install --system numpy torch opencv-python-headless
+uv pip install --system "numpy==2.2.6" "torch==2.12.0" "opencv-python-headless==4.13.0.*"

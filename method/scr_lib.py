@@ -391,7 +391,7 @@ class TrainConfig:
     lr: float = 3e-3
     warmup: float = 0.04
     weight_decay: float = 0.01
-    steps: int = 30000
+    steps: int = 60000
     batch_size: int = 16384
     width: int = 0  # 0 = the paper's rule w = 256 * ceil(sqrt(n_train_images / 1000)) (Sec. 4.3)
     blocks: int = 3
